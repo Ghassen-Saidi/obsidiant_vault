@@ -270,6 +270,54 @@ const handler = createMcpHandler((server) => {
     return result({ moved: true, note: data });
   });
 
+  server.registerTool("move_folder", {
+    title: "Move folder",
+    description: "Move a folder under another folder or to the vault root. Prevents moving a folder into itself or one of its descendants.",
+    ...authMeta,
+    inputSchema: z.object({ folderId: z.string().uuid(), parentId: z.string().uuid().nullable() }),
+  }, async ({ folderId, parentId }, context) => {
+    const identity = identityFrom(context as ToolContext);
+    requireAgentScope(identity, "vault:write");
+    const admin = getAgentAdminClient();
+    if (parentId) {
+      await ensureFolder(admin, identity.user_id, parentId);
+      let cursor: string | null = parentId;
+      const visited = new Set<string>();
+      while (cursor) {
+        if (cursor === folderId) throw new Error("Cannot move a folder inside itself or one of its descendants.");
+        if (visited.has(cursor)) throw new Error("Folder hierarchy contains a cycle.");
+        visited.add(cursor);
+        const { data, error } = await admin.from("folders").select("parent_id").eq("id", cursor).eq("user_id", identity.user_id).maybeSingle();
+        if (error) throw new Error(error.message);
+        cursor = data?.parent_id || null;
+      }
+    }
+    const { data, error } = await admin.from("folders").update({ parent_id: parentId }).eq("id", folderId).eq("user_id", identity.user_id).select("*").maybeSingle();
+    if (error || !data) throw new Error(error?.message || "Folder not found in this user's vault.");
+    await recordAgentActivity(identity.user_id, identity.id, "move_folder", "folder", folderId, { parentId });
+    return result({ moved: true, folder: data });
+  });
+
+  server.registerTool("list_tags", {
+    title: "List tags",
+    description: "List all tags in the authenticated user's vault with note counts.",
+    ...authMeta,
+    inputSchema: z.object({ includeArchived: z.boolean().default(false) }),
+  }, async ({ includeArchived }, context) => {
+    const identity = identityFrom(context as ToolContext);
+    requireAgentScope(identity, "vault:read");
+    const admin = getAgentAdminClient();
+    let request = admin.from("notes").select("tags,is_archived").eq("user_id", identity.user_id).limit(2000);
+    if (!includeArchived) request = request.eq("is_archived", false);
+    const { data, error } = await request;
+    if (error) throw new Error(error.message);
+    const counts = new Map<string, number>();
+    for (const note of data || []) for (const tag of note.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1);
+    const tags = [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
+    await recordAgentActivity(identity.user_id, identity.id, "list_tags", undefined, undefined, { count: tags.length });
+    return result({ count: tags.length, tags });
+  });
+
   server.registerTool("get_backlinks", {
     title: "Get note backlinks",
     description: "Find all notes in the user's vault that link to a target note using [[Wiki Links]].",
