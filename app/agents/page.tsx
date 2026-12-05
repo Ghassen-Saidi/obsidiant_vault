@@ -135,11 +135,7 @@ export default function AgentsPage() {
 
     <section style={styles.panel}>
       <h2>OAuth-connected applications</h2>
-      <p style={styles.muted}>These are agents that have been authorized through Supabase OAuth. Revoke access here when you no longer use an application.</p>
-      {oauthGrants.length === 0 ? <p style={styles.muted}>No OAuth applications have been authorized yet.</p> : <div style={styles.list}>{oauthGrants.map((grant) => <article key={grant.id} style={styles.item}>
-        <div><strong>{grant.client_name || "OAuth application"}</strong><p style={styles.small}>{grant.scopes.join(", ")}</p><p style={styles.small}>Authorized {new Date(grant.created_at).toLocaleString()}</p></div>
-        <button style={styles.danger} onClick={() => void revokeOAuthGrant(grant.client_id)}>Revoke access</button>
-      </article>)}</div>}
+      <p style={styles.muted}>OAuth clients are managed in Supabase Authentication → OAuth Server / OAuth Apps. Review registered clients there and revoke grants or remove clients you no longer trust.</p>
     </section>
 
     <section style={styles.panel}>
