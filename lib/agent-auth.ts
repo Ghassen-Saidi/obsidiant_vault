@@ -39,9 +39,10 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
       const claims = JSON.parse(Buffer.from(claimsPart, "base64url").toString("utf8")) as Record<string, unknown>;
       const issuer = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/auth/v1";
       const resource = process.env.MCP_RESOURCE_URL;
+      if (!resource) return null;
       const audience = claims.aud;
       const audienceMatches = audience === resource || (Array.isArray(audience) && audience.includes(resource));
-      if (claims.iss !== issuer || !resource || !audienceMatches || claims.sub !== data.user.id || !claims.client_id) return null;
+      if (claims.iss !== issuer || !audienceMatches || claims.sub !== data.user.id || !claims.client_id) return null;
       if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
       return {
         id: null,
