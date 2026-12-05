@@ -6,9 +6,10 @@ import { getSupabase } from "@/lib/supabase";
 
 type AgentToken = { id: string; name: string; token_prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
 type Approval = { id: string; action_type: string; action_payload: Record<string, unknown>; status: string; created_at: string; expires_at: string; agent_token_id: string | null };
+type Activity = { id: number; action: string; target_type: string | null; target_id: string | null; details: Record<string, unknown>; created_at: string };
 
 const supabase = getSupabase();
-const endpoint = typeof window === "undefined" ? "/api/mcp" : window.location.origin + "/api/mcp";
+
 
 function toBase64Url(bytes: Uint8Array) {
   let binary = "";
@@ -25,6 +26,8 @@ export default function AgentsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [tokens, setTokens] = useState<AgentToken[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [endpoint, setEndpoint] = useState("/api/mcp");
   const [name, setName] = useState("My AI agent");
   const [newToken, setNewToken] = useState("");
   const [loading, setLoading] = useState(true);
@@ -36,13 +39,16 @@ export default function AgentsPage() {
     const user = sessionData.session?.user;
     if (!user) { setLoading(false); return; }
     setUserId(user.id);
-    const [tokenResult, approvalResult] = await Promise.all([
+    setEndpoint(window.location.origin + "/api/mcp");
+    const [tokenResult, approvalResult, activityResult] = await Promise.all([
       supabase.from("agent_tokens").select("id,name,token_prefix,scopes,created_at,last_used_at,revoked_at").eq("user_id", user.id).order("created_at", { ascending: false }),
       supabase.from("agent_approvals").select("id,action_type,action_payload,status,created_at,expires_at,agent_token_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("agent_activity").select("id,action,target_type,target_id,details,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(25),
     ]);
-    if (tokenResult.error || approvalResult.error) setMessage(tokenResult.error?.message || approvalResult.error?.message || "Could not load agent settings.");
+    if (tokenResult.error || approvalResult.error || activityResult.error) setMessage(tokenResult.error?.message || approvalResult.error?.message || activityResult.error?.message || "Could not load agent settings.");
     setTokens((tokenResult.data || []) as AgentToken[]);
     setApprovals((approvalResult.data || []) as Approval[]);
+    setActivity((activityResult.data || []) as Activity[]);
     setLoading(false);
   }, []);
 
@@ -135,6 +141,16 @@ export default function AgentsPage() {
       </article>)}</div>}
       <h3 style={{marginTop:24}}>Recent requests</h3>
       {approvals.filter((item) => item.status !== "pending").slice(0,8).map((approval) => <p key={approval.id} style={styles.small}>{approval.action_type} · {approval.status} · {new Date(approval.created_at).toLocaleString()}</p>)}
+    </section>
+
+
+    <section style={styles.panel}>
+      <h2>Recent agent activity</h2>
+      <p style={styles.muted}>A record of agent reads, searches and changes in your vault.</p>
+      {activity.length === 0 ? <p style={styles.muted}>No agent activity recorded yet.</p> : <div style={styles.list}>{activity.map((entry) => <article key={entry.id} style={styles.item}>
+        <div><strong>{entry.action.replaceAll("_"," ")}</strong><p style={styles.small}>{entry.target_type ? entry.target_type + " · " : ""}{entry.target_id || ""}</p></div>
+        <time style={styles.small}>{new Date(entry.created_at).toLocaleString()}</time>
+      </article>)}</div>}
     </section>
 
     <section style={styles.panel}>
