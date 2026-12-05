@@ -97,3 +97,6 @@ drop policy if exists "Users view their own agent activity" on public.agent_acti
 create policy "Users view their own agent activity"
   on public.agent_activity for select to authenticated
   using ((select auth.uid()) = user_id);
+
+grant all on public.agent_tokens, public.agent_approvals, public.agent_activity to service_role;
+grant usage, select on sequence public.agent_activity_id_seq to service_role;
