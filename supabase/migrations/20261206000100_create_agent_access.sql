@@ -117,7 +117,10 @@ begin
     claims := jsonb_set(
       claims,
       '{aud}',
-      to_jsonb('https://obsidiant-vault-git-main-ghassaidien03-5526s-projects.vercel.app/api/mcp'::text),
+      jsonb_build_array(
+        'authenticated',
+        'https://obsidiant-vault-git-main-ghassaidien03-5526s-projects.vercel.app/api/mcp'
+      ),
       true
     );
     event := jsonb_set(event, '{claims}', claims, true);
