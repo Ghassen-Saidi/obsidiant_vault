@@ -13,6 +13,23 @@ function identityFrom(context: ToolContext): AgentIdentity {
   return value as AgentIdentity;
 }
 
+function authRequiredResult() {
+  const resource = process.env.MCP_RESOURCE_URL;
+  const metadataUrl = resource ? new URL("/.well-known/oauth-protected-resource", resource).toString() : "/.well-known/oauth-protected-resource";
+  return {
+    isError: true,
+    content: [{ type: "text" as const, text: "Connect an authorized AI agent credential to access this private vault." }],
+    _meta: { "mcp/www_authenticate": 'Bearer resource_metadata="' + metadataUrl + '"' },
+  };
+}
+
+function registerProtectedTool(server: any, name: string, config: any, callback: (args: any, context: any) => Promise<any>) {
+  registerTool(name, config, async (args: any, context: any) => {
+    if (!context.http?.authInfo?.extra?.agentIdentity) return authRequiredResult();
+    return callback(args, context);
+  });
+}
+
 function result(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
 }
@@ -31,7 +48,7 @@ async function ensureFolder(admin: ReturnType<typeof getAgentAdminClient>, userI
 
 const authMeta = { _meta: { securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile"] }] } };
 
-const handler = createMcpHandler((server) => {
+const handler = createMcpHandler((server) => {\n  const registerTool = (name: string, config: any, callback: (args: any, context: any) => Promise<any>) => registerProtectedTool(server, name, config, callback);
   server.registerTool("get_vault_overview", {
     title: "Get vault overview",
     description: "Return a structured overview of the authenticated user's notes, folders, tags, connections and recent updates. Never includes other users' data.",
@@ -495,8 +512,7 @@ const authHandler = withMcpAuth(handler, async (_request, bearerToken) => {
     return undefined;
   }
 }, {
-  required: true,
-  requiredScopes: ["vault:read"],
+  required: false,
   resourceMetadataPath: "/.well-known/oauth-protected-resource",
 });
 
