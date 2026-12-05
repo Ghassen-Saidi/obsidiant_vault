@@ -85,3 +85,6 @@ Keep the token in the client's secret store or environment, never in Git.
 ### Database migration
 
 The agent credential, approval and audit tables are defined in `supabase/migrations/20261206000100_create_agent_access.sql`. The migration was applied to the connected Supabase project without modifying or moving existing note data.
+
+
+Production deployment protection: Vercel SSO protection remains enabled for Preview deployments, while the Production deployment URL is reachable by MCP clients. The app itself still requires Supabase sign-in, and the MCP endpoint requires an OAuth access token or a separately issued agent credential.
