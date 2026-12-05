@@ -24,7 +24,7 @@ function authRequiredResult() {
 }
 
 function registerProtectedTool(server: any, name: string, config: any, callback: (args: any, context: any) => Promise<any>) {
-  registerTool(name, config, async (args: any, context: any) => {
+  server.registerTool(name, config, async (args: any, context: any) => {
     if (!context.http?.authInfo?.extra?.agentIdentity) return authRequiredResult();
     return callback(args, context);
   });
@@ -49,7 +49,7 @@ async function ensureFolder(admin: ReturnType<typeof getAgentAdminClient>, userI
 const authMeta = { _meta: { securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile"] }] } };
 
 const handler = createMcpHandler((server) => {\n  const registerTool = (name: string, config: any, callback: (args: any, context: any) => Promise<any>) => registerProtectedTool(server, name, config, callback);
-  server.registerTool("get_vault_overview", {
+  registerTool("get_vault_overview", {
     title: "Get vault overview",
     description: "Return a structured overview of the authenticated user's notes, folders, tags, connections and recent updates. Never includes other users' data.",
     ...authMeta,
@@ -80,7 +80,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     });
   });
 
-  server.registerTool("search_notes", {
+  registerTool("search_notes", {
     title: "Search vault notes",
     description: "Search note titles, Markdown content and tags using case-insensitive matching. Supports folder and tag filters.",
     ...authMeta,
@@ -107,7 +107,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ count: found.length, notes: found });
   });
 
-  server.registerTool("list_notes", {
+  registerTool("list_notes", {
     title: "List notes",
     description: "List the authenticated user's notes with optional folder, tag and archive filters.",
     ...authMeta,
@@ -126,7 +126,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ count: data?.length || 0, notes: data || [] });
   });
 
-  server.registerTool("get_note", {
+  registerTool("get_note", {
     title: "Get note",
     description: "Retrieve a complete note by its UUID or exact title, including Markdown content, tags and folder metadata.",
     ...authMeta,
@@ -144,7 +144,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ found: true, note: data });
   });
 
-  server.registerTool("create_note", {
+  registerTool("create_note", {
     title: "Create note",
     description: "Create a Markdown note in the authenticated user's vault.",
     ...authMeta,
@@ -160,7 +160,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ created: true, note: data });
   });
 
-  server.registerTool("update_note", {
+  registerTool("update_note", {
     title: "Update note",
     description: "Update a note's title, Markdown content, tags, folder, favorite or archive state. Only supplied fields are changed.",
     ...authMeta,
@@ -192,7 +192,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ updated: true, note: data });
   });
 
-  server.registerTool("append_to_note", {
+  registerTool("append_to_note", {
     title: "Append to note",
     description: "Append Markdown text to the end of an existing note without replacing its current content.",
     ...authMeta,
@@ -209,7 +209,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ updated: true, note: data });
   });
 
-  server.registerTool("archive_note", {
+  registerTool("archive_note", {
     title: "Archive note",
     description: "Move a note into the archive. This can be reversed with restore_note.",
     ...authMeta,
@@ -224,7 +224,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ archived: true, note: data });
   });
 
-  server.registerTool("restore_note", {
+  registerTool("restore_note", {
     title: "Restore note",
     description: "Restore an archived note to the active vault.",
     ...authMeta,
@@ -239,7 +239,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ restored: true, note: data });
   });
 
-  server.registerTool("create_folder", {
+  registerTool("create_folder", {
     title: "Create folder",
     description: "Create a folder or nested folder in the authenticated user's vault.",
     ...authMeta,
@@ -255,7 +255,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ created: true, folder: data });
   });
 
-  server.registerTool("rename_folder", {
+  registerTool("rename_folder", {
     title: "Rename folder",
     description: "Rename a folder owned by the authenticated user.",
     ...authMeta,
@@ -270,7 +270,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ updated: true, folder: data });
   });
 
-  server.registerTool("move_note", {
+  registerTool("move_note", {
     title: "Move note",
     description: "Move a note into one of the authenticated user's folders, or to the unfiled root.",
     ...authMeta,
@@ -286,7 +286,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ moved: true, note: data });
   });
 
-  server.registerTool("move_folder", {
+  registerTool("move_folder", {
     title: "Move folder",
     description: "Move a folder under another folder or to the vault root. Prevents moving a folder into itself or one of its descendants.",
     ...authMeta,
@@ -314,7 +314,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ moved: true, folder: data });
   });
 
-  server.registerTool("list_tags", {
+  registerTool("list_tags", {
     title: "List tags",
     description: "List all tags in the authenticated user's vault with note counts.",
     ...authMeta,
@@ -334,7 +334,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ count: tags.length, tags });
   });
 
-  server.registerTool("get_backlinks", {
+  registerTool("get_backlinks", {
     title: "Get note backlinks",
     description: "Find all notes in the user's vault that link to a target note using [[Wiki Links]].",
     ...authMeta,
@@ -352,7 +352,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ note: target, count: backlinks.length, backlinks });
   });
 
-  server.registerTool("get_knowledge_graph", {
+  registerTool("get_knowledge_graph", {
     title: "Get knowledge graph",
     description: "Return the user's note nodes and resolved/unresolved [[Wiki Links]] edges for graph analysis.",
     ...authMeta,
@@ -372,7 +372,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ nodes: nodes.map(({ content, ...note }) => note), edges });
   });
 
-  server.registerTool("list_attachments", {
+  registerTool("list_attachments", {
     title: "List vault attachments",
     description: "List files in the authenticated user's private vault-attachments storage folder.",
     ...authMeta,
@@ -387,7 +387,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ count: data?.length || 0, files: data || [] });
   });
 
-  server.registerTool("get_attachment_url", {
+  registerTool("get_attachment_url", {
     title: "Get attachment URL",
     description: "Create a short-lived signed download URL for a private attachment owned by the authenticated user. Use list_attachments first to discover file names.",
     ...authMeta,
@@ -404,7 +404,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ fileName, signedUrl: data.signedUrl, expiresInSeconds: 120 });
   });
 
-  server.registerTool("request_delete_note", {
+  registerTool("request_delete_note", {
     title: "Request note deletion",
     description: "Queue a permanent note deletion for explicit approval in the vault's AI Agents page. The agent cannot execute this destructive action directly.",
     ...authMeta,
@@ -421,7 +421,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ approvalRequired: true, approvalId: data.id, status: data.status, expiresAt: data.expires_at, message: "Open Vault → AI Agents → Pending approvals to approve or reject this deletion." });
   });
 
-  server.registerTool("request_delete_folder", {
+  registerTool("request_delete_folder", {
     title: "Request folder deletion",
     description: "Queue a folder deletion for explicit approval in the vault's AI Agents page. Folder deletion is refused if it contains notes or child folders.",
     ...authMeta,
@@ -444,7 +444,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ approvalRequired: true, approvalId: data.id, status: data.status, expiresAt: data.expires_at, message: "Open Vault → AI Agents → Pending approvals to approve or reject this deletion." });
   });
 
-  server.registerTool("execute_approved_action", {
+  registerTool("execute_approved_action", {
     title: "Execute approved action",
     description: "Execute a destructive action only after the vault owner has approved it in the AI Agents dashboard. Rechecks ownership, expiry and folder emptiness before execution.",
     ...authMeta,
@@ -481,7 +481,7 @@ const handler = createMcpHandler((server) => {\n  const registerTool = (name: st
     return result({ executed: true, approvalId, actionType: approval.action_type });
   });
 
-  server.registerTool("get_approval_status", {
+  registerTool("get_approval_status", {
     title: "Get approval status",
     description: "Check whether a requested destructive action has been approved, rejected, executed or expired by the vault owner.",
     ...authMeta,
