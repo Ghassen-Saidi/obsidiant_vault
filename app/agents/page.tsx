@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 type AgentToken = { id: string; name: string; token_prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
 type Approval = { id: string; action_type: string; action_payload: Record<string, unknown>; status: string; created_at: string; expires_at: string; agent_token_id: string | null };
 type Activity = { id: number; action: string; target_type: string | null; target_id: string | null; details: Record<string, unknown>; created_at: string };
+type OAuthGrant = { id: string; client_id: string; client_name: string; scopes: string[]; created_at: string; updated_at: string };
 
 const supabase = getSupabase();
 
@@ -27,6 +28,7 @@ export default function AgentsPage() {
   const [tokens, setTokens] = useState<AgentToken[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [oauthGrants, setOauthGrants] = useState<OAuthGrant[]>([]);
   const [endpoint, setEndpoint] = useState("/api/mcp");
   const [name, setName] = useState("My AI agent");
   const [newToken, setNewToken] = useState("");
@@ -49,6 +51,8 @@ export default function AgentsPage() {
     setTokens((tokenResult.data || []) as AgentToken[]);
     setApprovals((approvalResult.data || []) as Approval[]);
     setActivity((activityResult.data || []) as Activity[]);
+    const grantsResult = await supabase.auth.oauth.getUserGrants();
+    if (!grantsResult.error) setOauthGrants((grantsResult.data || []) as OAuthGrant[]);
     setLoading(false);
   }, []);
 
@@ -93,6 +97,13 @@ export default function AgentsPage() {
     else { setMessage(status === "approved" ? "Approved. The agent can now call execute_approved_action." : "Request rejected."); await load(); }
   };
 
+  const revokeOAuthGrant = async (clientId: string) => {
+    if (!window.confirm("Revoke this OAuth application's access to your vault?")) return;
+    const { error } = await supabase.auth.oauth.revokeGrant(clientId);
+    if (error) setMessage(error.message);
+    else { setMessage("OAuth access revoked."); await load(); }
+  };
+
   const activeTokens = useMemo(() => tokens.filter((token) => !token.revoked_at), [tokens]);
 
   if (loading) return <main style={styles.page}><p>Loading agent settings…</p></main>;
@@ -132,6 +143,16 @@ export default function AgentsPage() {
       </article>)}</div>}
     </section>
 
+
+    <section style={styles.panel}>
+      <h2>OAuth-connected applications</h2>
+      <p style={styles.muted}>These are agents that have been authorized through Supabase OAuth. Revoke access here when you no longer use an application.</p>
+      {oauthGrants.length === 0 ? <p style={styles.muted}>No OAuth applications have been authorized yet.</p> : <div style={styles.list}>{oauthGrants.map((grant) => <article key={grant.id} style={styles.item}>
+        <div><strong>{grant.client_name || "OAuth application"}</strong><p style={styles.small}>{grant.scopes.join(", ")}</p><p style={styles.small}>Authorized {new Date(grant.created_at).toLocaleString()}</p></div>
+        <button style={styles.danger} onClick={() => void revokeOAuthGrant(grant.client_id)}>Revoke access</button>
+      </article>)}</div>}
+    </section>
+
     <section style={styles.panel}>
       <h2>Pending approvals</h2>
       <p style={styles.muted}>Permanent deletions are never executed directly by an agent. Approve or reject them here. After approval, the agent must call execute_approved_action.</p>
@@ -160,7 +181,7 @@ export default function AgentsPage() {
         <li>Create, update, append, archive and restore notes</li>
         <li>Create, rename and organize folders; move notes</li>
         <li>Explore backlinks, wiki links and the knowledge graph</li>
-        <li>List private vault attachments</li>
+        <li>List private vault attachments and obtain short-lived download links</li>
         <li>Request permanent deletion with owner approval, then execute only after approval</li>
       </ul>
     </section>
