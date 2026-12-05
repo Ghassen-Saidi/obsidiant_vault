@@ -7,7 +7,6 @@ import { getSupabase } from "@/lib/supabase";
 type AgentToken = { id: string; name: string; token_prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
 type Approval = { id: string; action_type: string; action_payload: Record<string, unknown>; status: string; created_at: string; expires_at: string; agent_token_id: string | null };
 type Activity = { id: number; action: string; target_type: string | null; target_id: string | null; details: Record<string, unknown>; created_at: string };
-type OAuthGrant = { id: string; client_id: string; client_name: string; scopes: string[]; created_at: string; updated_at: string };
 
 const supabase = getSupabase();
 
@@ -28,7 +27,6 @@ export default function AgentsPage() {
   const [tokens, setTokens] = useState<AgentToken[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
-  const [oauthGrants, setOauthGrants] = useState<OAuthGrant[]>([]);
   const [endpoint, setEndpoint] = useState("/api/mcp");
   const [name, setName] = useState("My AI agent");
   const [newToken, setNewToken] = useState("");
@@ -51,8 +49,6 @@ export default function AgentsPage() {
     setTokens((tokenResult.data || []) as AgentToken[]);
     setApprovals((approvalResult.data || []) as Approval[]);
     setActivity((activityResult.data || []) as Activity[]);
-    const grantsResult = await supabase.auth.oauth.getUserGrants();
-    if (!grantsResult.error) setOauthGrants((grantsResult.data || []) as OAuthGrant[]);
     setLoading(false);
   }, []);
 
@@ -95,13 +91,6 @@ export default function AgentsPage() {
     setBusy(false);
     if (error) setMessage(error.message);
     else { setMessage(status === "approved" ? "Approved. The agent can now call execute_approved_action." : "Request rejected."); await load(); }
-  };
-
-  const revokeOAuthGrant = async (clientId: string) => {
-    if (!window.confirm("Revoke this OAuth application's access to your vault?")) return;
-    const { error } = await supabase.auth.oauth.revokeGrant(clientId);
-    if (error) setMessage(error.message);
-    else { setMessage("OAuth access revoked."); await load(); }
   };
 
   const activeTokens = useMemo(() => tokens.filter((token) => !token.revoked_at), [tokens]);
