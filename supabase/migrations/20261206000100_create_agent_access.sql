@@ -129,3 +129,15 @@ $$;
 grant usage on schema public to supabase_auth_admin;
 grant execute on function public.mcp_resource_audience_hook(jsonb) to supabase_auth_admin;
 revoke execute on function public.mcp_resource_audience_hook(jsonb) from public, anon, authenticated;
+
+-- Indexed full-text search across note titles, Markdown content and tags.
+alter table public.notes
+  add column if not exists search_vector tsvector
+  generated always as (
+    setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
+    setweight(to_tsvector('simple', coalesce(content, '')), 'B') ||
+    setweight(to_tsvector('simple', coalesce(array_to_string(tags, ' '), '')), 'C')
+  ) stored;
+
+create index if not exists notes_search_vector_idx
+  on public.notes using gin (search_vector);
