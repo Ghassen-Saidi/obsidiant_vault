@@ -135,8 +135,7 @@ alter table public.notes
   add column if not exists search_vector tsvector
   generated always as (
     setweight(to_tsvector('simple'::regconfig, coalesce(title, '')), 'A') ||
-    setweight(to_tsvector('simple'::regconfig, coalesce(content, '')), 'B') ||
-    setweight(to_tsvector('simple'::regconfig, coalesce(array_to_string(tags, ' '), '')), 'C')
+    setweight(to_tsvector('simple'::regconfig, coalesce(content, '')), 'B')
   ) stored;
 
 create index if not exists notes_search_vector_idx
