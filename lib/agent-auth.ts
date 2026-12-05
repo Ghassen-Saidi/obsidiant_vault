@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 export type AgentIdentity = {
   id: string | null;
@@ -11,6 +12,7 @@ export type AgentIdentity = {
 };
 
 let adminClient: SupabaseClient | null = null;
+let remoteJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
 export function getAgentAdminClient() {
   if (adminClient) return adminClient;
@@ -31,28 +33,50 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
   if (!token || token.length < 32 || token.length > 4096) return null;
   const admin = getAgentAdminClient();
   if (!token.startsWith("ovk_live_")) {
+    const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const resource = process.env.MCP_RESOURCE_URL;
+    if (!projectUrl || !resource) return null;
+    const issuer = projectUrl + "/auth/v1";
     try {
-      const { data, error } = await admin.auth.getUser(token);
+      remoteJwks ??= createRemoteJWKSet(new URL(issuer + "/.well-known/jwks.json"));
+      const { payload } = await jwtVerify(token, remoteJwks, {
+        issuer,
+        audience: resource,
+        clockTolerance: 5,
+      });
+      if (typeof payload.sub !== "string" || typeof payload.client_id !== "string") return null;
+      const { data, error } = await admin.auth.admin.getUserById(payload.sub);
       if (error || !data.user) return null;
-      const claimsPart = token.split(".")[1];
-      if (!claimsPart) return null;
-      const claims = JSON.parse(Buffer.from(claimsPart, "base64url").toString("utf8")) as Record<string, unknown>;
-      const issuer = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/auth/v1";
-      const resource = process.env.MCP_RESOURCE_URL;
-      if (!resource) return null;
-      const audience = claims.aud;
-      const audienceMatches = audience === resource || (Array.isArray(audience) && audience.includes(resource));
-      if (claims.iss !== issuer || !audienceMatches || claims.sub !== data.user.id || !claims.client_id) return null;
-      if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
       return {
         id: null,
         user_id: data.user.id,
         name: "OAuth agent",
-        client_id: String(claims.client_id),
+        client_id: payload.client_id,
         scopes: ["vault:read", "vault:write"],
       };
     } catch {
-      return null;
+      // Legacy HS256 projects may not publish a verification JWK. Fall back to
+      // Supabase Auth's user endpoint, then independently enforce issuer/audience.
+      try {
+        const { data, error } = await admin.auth.getUser(token);
+        if (error || !data.user) return null;
+        const claimsPart = token.split(".")[1];
+        if (!claimsPart) return null;
+        const claims = JSON.parse(Buffer.from(claimsPart, "base64url").toString("utf8")) as Record<string, unknown>;
+        const audience = claims.aud;
+        const audienceMatches = audience === resource || (Array.isArray(audience) && audience.includes(resource));
+        if (claims.iss !== issuer || !audienceMatches || claims.sub !== data.user.id || typeof claims.client_id !== "string") return null;
+        if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+        return {
+          id: null,
+          user_id: data.user.id,
+          name: "OAuth agent",
+          client_id: claims.client_id,
+          scopes: ["vault:read", "vault:write"],
+        };
+      } catch {
+        return null;
+      }
     }
   }
   const { data, error } = await admin
