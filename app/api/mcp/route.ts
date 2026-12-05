@@ -79,16 +79,14 @@ const handler = createMcpHandler((server) => {
     const identity = identityFrom(context as ToolContext);
     requireAgentScope(identity, "vault:read");
     const admin = getAgentAdminClient();
-    let request = admin.from("notes").select("id,title,content,tags,folder_id,is_favorite,is_archived,created_at,updated_at").eq("user_id", identity.user_id).order("updated_at", { ascending: false }).limit(500);
+    let request = admin.from("notes").select("id,title,content,tags,folder_id,is_favorite,is_archived,created_at,updated_at").eq("user_id", identity.user_id).order("updated_at", { ascending: false }).limit(limit);
     if (folderId) request = request.eq("folder_id", folderId);
     if (!includeArchived) request = request.eq("is_archived", false);
+    if (tag) request = request.contains("tags", [tag]);
+    if (query?.trim()) request = request.textSearch("search_vector", query.trim(), { type: "websearch", config: "simple" });
     const { data, error } = await request;
     if (error) throw new Error(error.message);
-    const needle = (query || "").toLowerCase();
-    const found = (data || []).filter((note) =>
-      (!needle || (note.title + " " + note.content + " " + (note.tags || []).join(" ")).toLowerCase().includes(needle)) &&
-      (!tag || (note.tags || []).some((item: string) => item.toLowerCase() === tag.toLowerCase()))
-    ).slice(0, limit);
+    const found = data || [];
     await recordAgentActivity(identity.user_id, identity.id, "search_notes", undefined, undefined, { query, tag, resultCount: found.length });
     return result({ count: found.length, notes: found });
   });
@@ -323,6 +321,23 @@ const handler = createMcpHandler((server) => {
     if (error) throw new Error(error.message);
     await recordAgentActivity(identity.user_id, identity.id, "list_attachments", "storage");
     return result({ count: data?.length || 0, files: data || [] });
+  });
+
+  server.registerTool("get_attachment_url", {
+    title: "Get attachment URL",
+    description: "Create a short-lived signed download URL for a private attachment owned by the authenticated user. Use list_attachments first to discover file names.",
+    ...authMeta,
+    inputSchema: z.object({ fileName: z.string().trim().min(1).max(500) }),
+  }, async ({ fileName }, context) => {
+    const identity = identityFrom(context as ToolContext);
+    requireAgentScope(identity, "vault:read");
+    if (fileName.includes("..") || fileName.startsWith("/") || fileName.includes("\\\\")) throw new Error("Invalid attachment path.");
+    const admin = getAgentAdminClient();
+    const objectPath = identity.user_id + "/" + fileName;
+    const { data, error } = await admin.storage.from("vault-attachments").createSignedUrl(objectPath, 120);
+    if (error || !data?.signedUrl) throw new Error(error?.message || "Attachment not found.");
+    await recordAgentActivity(identity.user_id, identity.id, "get_attachment_url", "storage", fileName);
+    return result({ fileName, signedUrl: data.signedUrl, expiresInSeconds: 120 });
   });
 
   server.registerTool("request_delete_note", {
