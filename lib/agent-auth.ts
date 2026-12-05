@@ -9,6 +9,8 @@ export type AgentIdentity = {
   name: string;
   scopes: string[];
   client_id?: string;
+  access_token?: string;
+  auth_method: "oauth" | "pat";
 };
 
 let adminClient: SupabaseClient | null = null;
@@ -52,6 +54,8 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
         user_id: data.user.id,
         name: "OAuth agent",
         client_id: payload.client_id,
+        access_token: token,
+        auth_method: "oauth",
         scopes: ["vault:read", "vault:write"],
       };
     } catch {
@@ -72,6 +76,8 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
           user_id: data.user.id,
           name: "OAuth agent",
           client_id: claims.client_id,
+          access_token: token,
+          auth_method: "oauth",
           scopes: ["vault:read", "vault:write"],
         };
       } catch {
@@ -87,7 +93,7 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
     .maybeSingle();
   if (error || !data) return null;
   await admin.from("agent_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
-  return data as AgentIdentity;
+  return { ...(data as AgentIdentity), auth_method: "pat" };
 }
 
 export async function recordAgentActivity(
@@ -111,4 +117,15 @@ export async function recordAgentActivity(
 
 export function requireAgentScope(identity: AgentIdentity, scope: "vault:read" | "vault:write") {
   if (!identity.scopes.includes(scope)) throw new Error("This agent credential does not have the required scope: " + scope);
+}
+
+export function getAgentDataClient(identity: AgentIdentity): SupabaseClient {
+  if (!identity.access_token) return getAgentAdminClient();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !publishableKey) throw new Error("Supabase publishable client configuration is missing.");
+  return createClient(url, publishableKey, {
+    global: { headers: { Authorization: "Bearer " + identity.access_token } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 }
