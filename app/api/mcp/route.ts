@@ -317,9 +317,10 @@ const handler = createMcpHandler((server) => {
         if (cursor === folderId) throw new Error("Cannot move a folder inside itself or one of its descendants.");
         if (visited.has(cursor)) throw new Error("Folder hierarchy contains a cycle.");
         visited.add(cursor);
-        const { data, error } = await admin.from("folders").select("parent_id").eq("id", cursor).eq("user_id", identity.user_id).maybeSingle();
-        if (error) throw new Error(error.message);
-        cursor = data?.parent_id || null;
+        const parentLookup = await admin.from("folders").select("parent_id").eq("id", cursor).eq("user_id", identity.user_id).maybeSingle();
+        if (parentLookup.error) throw new Error(parentLookup.error.message);
+        const nextParentId: string | null = parentLookup.data?.parent_id ?? null;
+        cursor = nextParentId;
       }
     }
     const { data, error } = await admin.from("folders").update({ parent_id: parentId }).eq("id", folderId).eq("user_id", identity.user_id).select("*").maybeSingle();
