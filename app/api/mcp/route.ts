@@ -345,6 +345,41 @@ const handler = createMcpHandler((server) => {
     return result({ approvalRequired: true, approvalId: data.id, status: data.status, expiresAt: data.expires_at, message: "Open Vault → AI Agents → Pending approvals to approve or reject this deletion." });
   });
 
+  server.registerTool("execute_approved_action", {
+    title: "Execute approved action",
+    description: "Execute a destructive action only after the vault owner has approved it in the AI Agents dashboard. Rechecks ownership, expiry and folder emptiness before execution.",
+    inputSchema: z.object({ approvalId: z.string().uuid() }),
+  }, async ({ approvalId }, context) => {
+    const identity = identityFrom(context as ToolContext);
+    requireAgentScope(identity, "vault:write");
+    const admin = getAgentAdminClient();
+    const { data: approval, error: approvalError } = await admin.from("agent_approvals").select("*").eq("id", approvalId).eq("user_id", identity.user_id).maybeSingle();
+    if (approvalError || !approval) throw new Error(approvalError?.message || "Approval not found.");
+    if (approval.status !== "approved") throw new Error("This action has not been approved by the vault owner.");
+    if (new Date(approval.expires_at).getTime() < Date.now()) {
+      await admin.from("agent_approvals").update({ status: "expired" }).eq("id", approvalId).eq("user_id", identity.user_id);
+      throw new Error("Approval expired.");
+    }
+    const payload = approval.action_payload as Record<string, string>;
+    if (approval.action_type === "delete_note") {
+      const { data: deleted, error } = await admin.from("notes").delete().eq("id", payload.noteId).eq("user_id", identity.user_id).select("id").maybeSingle();
+      if (error || !deleted) throw new Error(error?.message || "Note no longer exists in this user's vault.");
+    } else if (approval.action_type === "delete_folder") {
+      const [{ count: noteCount }, { count: childCount }] = await Promise.all([
+        admin.from("notes").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("folder_id", payload.folderId),
+        admin.from("folders").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("parent_id", payload.folderId),
+      ]);
+      if ((noteCount || 0) > 0 || (childCount || 0) > 0) throw new Error("Folder is no longer empty; move its notes and child folders before deleting.");
+      const { data: deleted, error } = await admin.from("folders").delete().eq("id", payload.folderId).eq("user_id", identity.user_id).select("id").maybeSingle();
+      if (error || !deleted) throw new Error(error?.message || "Folder no longer exists in this user's vault.");
+    } else {
+      throw new Error("Unsupported approved action.");
+    }
+    await admin.from("agent_approvals").update({ status: "executed", decided_at: new Date().toISOString() }).eq("id", approvalId).eq("user_id", identity.user_id);
+    await recordAgentActivity(identity.user_id, identity.id, "execute_approved_action", approval.action_type, approvalId);
+    return result({ executed: true, approvalId, actionType: approval.action_type });
+  });
+
   server.registerTool("get_approval_status", {
     title: "Get approval status",
     description: "Check whether a requested destructive action has been approved, rejected, executed or expired by the vault owner.",
