@@ -100,3 +100,32 @@ create policy "Users view their own agent activity"
 
 grant all on public.agent_tokens, public.agent_approvals, public.agent_activity to service_role;
 grant usage, select on sequence public.agent_activity_id_seq to service_role;
+
+-- Bind Supabase OAuth access tokens to this MCP resource. Regular magic-link
+-- sessions remain unchanged because they do not contain a client_id claim.
+create or replace function public.mcp_resource_audience_hook(event jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  claims jsonb;
+begin
+  claims := event->'claims';
+  if claims ? 'client_id' then
+    claims := jsonb_set(
+      claims,
+      '{aud}',
+      to_jsonb('https://obsidiant-vault-git-main-ghassaidien03-5526s-projects.vercel.app/api/mcp'::text),
+      true
+    );
+    event := jsonb_set(event, '{claims}', claims, true);
+  end if;
+  return event;
+end;
+$$;
+
+grant usage on schema public to supabase_auth_admin;
+grant execute on function public.mcp_resource_audience_hook(jsonb) to supabase_auth_admin;
+revoke execute on function public.mcp_resource_audience_hook(jsonb) from public, anon, authenticated;
