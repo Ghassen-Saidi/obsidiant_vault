@@ -121,7 +121,7 @@ const handler = createMcpHandler((server) => {
     const admin = getAgentAdminClient();
     let request = admin.from("notes").select("*").eq("user_id", identity.user_id);
     request = noteId ? request.eq("id", noteId) : request.eq("title", title!);
-    const { data, error } = await request.maybeSingle();
+    const { data, error } = await request.limit(1).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return result({ found: false });
     await recordAgentActivity(identity.user_id, identity.id, "get_note", "note", data.id);
@@ -416,10 +416,11 @@ const handler = createMcpHandler((server) => {
     const admin = getAgentAdminClient();
     const { data: folder, error: folderError } = await admin.from("folders").select("id,name").eq("id", folderId).eq("user_id", identity.user_id).maybeSingle();
     if (folderError || !folder) throw new Error(folderError?.message || "Folder not found.");
-    const [{ count: noteCount }, { count: childCount }] = await Promise.all([
+    const [{ count: noteCount, error: noteCountError }, { count: childCount, error: childCountError }] = await Promise.all([
       admin.from("notes").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("folder_id", folderId),
       admin.from("folders").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("parent_id", folderId),
     ]);
+    if (noteCountError || childCountError) throw new Error(noteCountError?.message || childCountError?.message || "Could not verify folder contents.");
     if ((noteCount || 0) > 0 || (childCount || 0) > 0) throw new Error("Folder is not empty. Move its notes and child folders before requesting deletion.");
     const { data, error } = await admin.from("agent_approvals").insert({ user_id: identity.user_id, agent_token_id: identity.id, action_type: "delete_folder", action_payload: { folderId, name: folder.name } }).select("id,status,expires_at").single();
     if (error) throw new Error(error.message);
@@ -448,10 +449,11 @@ const handler = createMcpHandler((server) => {
       const { data: deleted, error } = await admin.from("notes").delete().eq("id", payload.noteId).eq("user_id", identity.user_id).select("id").maybeSingle();
       if (error || !deleted) throw new Error(error?.message || "Note no longer exists in this user's vault.");
     } else if (approval.action_type === "delete_folder") {
-      const [{ count: noteCount }, { count: childCount }] = await Promise.all([
+      const [{ count: noteCount, error: noteCountError }, { count: childCount, error: childCountError }] = await Promise.all([
         admin.from("notes").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("folder_id", payload.folderId),
         admin.from("folders").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("parent_id", payload.folderId),
       ]);
+      if (noteCountError || childCountError) throw new Error(noteCountError?.message || childCountError?.message || "Could not verify folder contents.");
       if ((noteCount || 0) > 0 || (childCount || 0) > 0) throw new Error("Folder is no longer empty; move its notes and child folders before deleting.");
       const { data: deleted, error } = await admin.from("folders").delete().eq("id", payload.folderId).eq("user_id", identity.user_id).select("id").maybeSingle();
       if (error || !deleted) throw new Error(error?.message || "Folder no longer exists in this user's vault.");
