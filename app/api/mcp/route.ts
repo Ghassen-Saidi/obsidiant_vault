@@ -48,7 +48,8 @@ async function ensureFolder(admin: ReturnType<typeof getAgentAdminClient>, userI
 
 const authMeta = { _meta: { securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile"] }] } };
 
-const handler = createMcpHandler((server) => {\n  const registerTool = (name: string, config: any, callback: (args: any, context: any) => Promise<any>) => registerProtectedTool(server, name, config, callback);
+const handler = createMcpHandler((server) => {
+  const registerTool = (name: string, config: any, callback: (args: any, context: any) => Promise<any>) => registerProtectedTool(server, name, config, callback);
   registerTool("get_vault_overview", {
     title: "Get vault overview",
     description: "Return a structured overview of the authenticated user's notes, folders, tags, connections and recent updates. Never includes other users' data.",
