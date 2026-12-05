@@ -118,10 +118,10 @@ export default function AgentsPage() {
 
     <section style={styles.panel}>
       <h2>Connection details</h2>
-      <p style={styles.muted}>Use Streamable HTTP with a Bearer credential. Keep the credential in your agent's secret store or environment variables, never in source control.</p>
+      <p style={styles.muted}>Use Streamable HTTP. OpenCode, Claude Code and compatible clients can use a Bearer credential; ChatGPT should use OAuth and the consent screen. Keep all credentials in the agent's secret store, never in source control.</p>
       <label style={styles.label}>MCP endpoint<code style={styles.code}>{endpoint}</code></label>
       <div style={styles.codeBlock}><pre>{JSON.stringify({ mcpServers: { "obsidiant-vault": { type: "http", url: endpoint, headers: { Authorization: "Bearer ${OBSIDIAN_VAULT_TOKEN}" } } } }, null, 2)}</pre></div>
-      <p style={styles.small}>For stdio-only clients, use an HTTP-to-stdio bridge such as mcp-remote if supported by that client. ChatGPT's connector setup may require OAuth instead of a manually supplied bearer token; OAuth authorization is a separate setup step.</p>
+      <p style={styles.small}>For ChatGPT, add a custom MCP server and select OAuth. For OpenCode, Claude Code and other clients that support HTTP headers, use the bearer-token configuration above. For stdio-only clients, use an HTTP-to-stdio bridge such as mcp-remote if supported.</p>
     </section>
 
     <section style={styles.panel}>
@@ -161,7 +161,7 @@ export default function AgentsPage() {
         <li>Create, rename and organize folders; move notes</li>
         <li>Explore backlinks, wiki links and the knowledge graph</li>
         <li>List private vault attachments</li>
-        <li>Request permanent deletion with owner approval</li>
+        <li>Request permanent deletion with owner approval, then execute only after approval</li>
       </ul>
     </section>
   </main>;
