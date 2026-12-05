@@ -3,10 +3,11 @@ import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type AgentIdentity = {
-  id: string;
+  id: string | null;
   user_id: string;
   name: string;
   scopes: string[];
+  client_id?: string;
 };
 
 let adminClient: SupabaseClient | null = null;
@@ -27,8 +28,32 @@ export function hashAgentToken(token: string) {
 }
 
 export async function verifyAgentToken(token?: string): Promise<AgentIdentity | null> {
-  if (!token || token.length < 32 || token.length > 256) return null;
+  if (!token || token.length < 32 || token.length > 4096) return null;
   const admin = getAgentAdminClient();
+  if (!token.startsWith("ovk_live_")) {
+    try {
+      const { data, error } = await admin.auth.getUser(token);
+      if (error || !data.user) return null;
+      const claimsPart = token.split(".")[1];
+      if (!claimsPart) return null;
+      const claims = JSON.parse(Buffer.from(claimsPart, "base64url").toString("utf8")) as Record<string, unknown>;
+      const issuer = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/auth/v1";
+      const resource = process.env.MCP_RESOURCE_URL;
+      const audience = claims.aud;
+      const audienceMatches = audience === resource || (Array.isArray(audience) && audience.includes(resource));
+      if (claims.iss !== issuer || !resource || !audienceMatches || claims.sub !== data.user.id || !claims.client_id) return null;
+      if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+      return {
+        id: null,
+        user_id: data.user.id,
+        name: "OAuth agent",
+        client_id: String(claims.client_id),
+        scopes: ["vault:read", "vault:write"],
+      };
+    } catch {
+      return null;
+    }
+  }
   const { data, error } = await admin
     .from("agent_tokens")
     .select("id,user_id,name,scopes")
@@ -42,7 +67,7 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
 
 export async function recordAgentActivity(
   userId: string,
-  tokenId: string,
+  tokenId: string | null,
   action: string,
   targetType?: string,
   targetId?: string,
