@@ -4,7 +4,6 @@ import { getAgentAdminClient, recordAgentActivity, requireAgentScope, verifyAgen
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
 
 type ToolContext = { http?: { authInfo?: { extra?: Record<string, unknown> } } };
 
@@ -501,4 +500,28 @@ const authHandler = withMcpAuth(handler, async (_request, bearerToken) => {
   resourceMetadataPath: "/.well-known/oauth-protected-resource",
 });
 
-export { authHandler as GET, authHandler as POST, authHandler as DELETE };
+async function withCors(request: Request) {
+  const response = await authHandler(request);
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", "*");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID");
+  headers.set("Access-Control-Expose-Headers", "WWW-Authenticate, MCP-Session-Id");
+  headers.set("Access-Control-Max-Age", "86400");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export const GET = withCors;
+export const POST = withCors;
+export const DELETE = withCors;
+export async function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID",
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+}
