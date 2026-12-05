@@ -194,6 +194,7 @@ export default function Home() {
       {nav("notes","All notes",<FileText size={15}/>,notes.filter(n=>!n.is_archived).length)}
       {nav("favorites","Favorites",<Star size={15}/>,notes.filter(n=>n.is_favorite&&!n.is_archived).length)}
       {nav("graph","Knowledge graph",<Network size={15}/>)}
+      <button className="nav-btn" onClick={()=>window.location.assign("/agents")}><Sparkles size={15}/>AI Agents</button>
       {nav("archive","Archive",<Archive size={15}/>,notes.filter(n=>n.is_archived).length)}
       <div className="side-label" style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>Folders <button className="icon-btn" style={{width:24,height:24}} onClick={()=>setFolderDialog(true)} title="New folder"><Plus size={13}/></button></div>
       <div className="folder-list">
