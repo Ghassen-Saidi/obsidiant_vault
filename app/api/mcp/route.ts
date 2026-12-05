@@ -50,6 +50,19 @@ const authMeta = { _meta: { securitySchemes: [{ type: "oauth2", scopes: ["openid
 
 const handler = createMcpHandler((server) => {
   const registerTool = (name: string, config: any, callback: (args: any, context: any) => Promise<any>) => registerProtectedTool(server, name, config, callback);
+  registerTool("get_vault_profile", {
+    title: "Get connected vault profile",
+    description: "Return a stable, minimal identity for the currently connected private vault. Useful when an AI client has multiple vault connections.",
+    ...authMeta,
+    _meta: { ...authMeta._meta, "openai/profile": true },
+    inputSchema: z.object({}),
+  }, async (_args, context) => {
+    const identity = identityFrom(context as ToolContext);
+    requireAgentScope(identity, "vault:read");
+    await recordAgentActivity(identity.user_id, identity.id, "get_vault_profile");
+    return result({ id: identity.user_id, name: "Obsidian't Vault", authMethod: identity.auth_method });
+  });
+
   registerTool("get_vault_overview", {
     title: "Get vault overview",
     description: "Return a structured overview of the authenticated user's notes, folders, tags, connections and recent updates. Never includes other users' data.",
