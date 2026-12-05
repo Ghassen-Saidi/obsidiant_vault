@@ -30,10 +30,13 @@ async function ensureFolder(admin: ReturnType<typeof getAgentAdminClient>, userI
   if (!data) throw new Error("Folder not found in this user's vault.");
 }
 
+const authMeta = { _meta: { securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile"] }] } };
+
 const handler = createMcpHandler((server) => {
   server.registerTool("get_vault_overview", {
     title: "Get vault overview",
     description: "Return a structured overview of the authenticated user's notes, folders, tags, connections and recent updates. Never includes other users' data.",
+    ...authMeta,
     inputSchema: z.object({}),
   }, async (_args, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -64,6 +67,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("search_notes", {
     title: "Search vault notes",
     description: "Search note titles, Markdown content and tags using case-insensitive matching. Supports folder and tag filters.",
+    ...authMeta,
     inputSchema: z.object({
       query: z.string().trim().max(300).optional(),
       tag: z.string().trim().max(80).optional(),
@@ -92,6 +96,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("list_notes", {
     title: "List notes",
     description: "List the authenticated user's notes with optional folder, tag and archive filters.",
+    ...authMeta,
     inputSchema: z.object({ folderId: z.string().uuid().optional(), tag: z.string().optional(), includeArchived: z.boolean().default(false), limit: z.number().int().min(1).max(100).default(50) }),
   }, async ({ folderId, tag, includeArchived, limit }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -110,6 +115,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("get_note", {
     title: "Get note",
     description: "Retrieve a complete note by its UUID or exact title, including Markdown content, tags and folder metadata.",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid().optional(), title: z.string().trim().min(1).max(200).optional() }).refine((v) => Boolean(v.noteId || v.title), "Provide noteId or title."),
   }, async ({ noteId, title }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -127,6 +133,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("create_note", {
     title: "Create note",
     description: "Create a Markdown note in the authenticated user's vault.",
+    ...authMeta,
     inputSchema: z.object({ title: z.string().trim().min(1).max(200), content: z.string().max(200000).default(""), tags: z.array(z.string().trim().min(1).max(40)).max(30).default([]), folderId: z.string().uuid().nullable().optional() }),
   }, async ({ title, content, tags, folderId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -142,6 +149,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("update_note", {
     title: "Update note",
     description: "Update a note's title, Markdown content, tags, folder, favorite or archive state. Only supplied fields are changed.",
+    ...authMeta,
     inputSchema: z.object({
       noteId: z.string().uuid(),
       title: z.string().trim().min(1).max(200).optional(),
@@ -173,6 +181,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("append_to_note", {
     title: "Append to note",
     description: "Append Markdown text to the end of an existing note without replacing its current content.",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid(), content: z.string().min(1).max(50000), separator: z.string().max(20).default("\n\n") }),
   }, async ({ noteId, content, separator }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -189,6 +198,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("archive_note", {
     title: "Archive note",
     description: "Move a note into the archive. This can be reversed with restore_note.",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid() }),
   }, async ({ noteId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -203,6 +213,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("restore_note", {
     title: "Restore note",
     description: "Restore an archived note to the active vault.",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid() }),
   }, async ({ noteId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -217,6 +228,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("create_folder", {
     title: "Create folder",
     description: "Create a folder or nested folder in the authenticated user's vault.",
+    ...authMeta,
     inputSchema: z.object({ name: z.string().trim().min(1).max(80), parentId: z.string().uuid().nullable().optional() }),
   }, async ({ name, parentId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -232,6 +244,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("rename_folder", {
     title: "Rename folder",
     description: "Rename a folder owned by the authenticated user.",
+    ...authMeta,
     inputSchema: z.object({ folderId: z.string().uuid(), name: z.string().trim().min(1).max(80) }),
   }, async ({ folderId, name }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -246,6 +259,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("move_note", {
     title: "Move note",
     description: "Move a note into one of the authenticated user's folders, or to the unfiled root.",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid(), folderId: z.string().uuid().nullable() }),
   }, async ({ noteId, folderId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -261,6 +275,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("get_backlinks", {
     title: "Get note backlinks",
     description: "Find all notes in the user's vault that link to a target note using [[Wiki Links]].",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid() }),
   }, async ({ noteId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -278,6 +293,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("get_knowledge_graph", {
     title: "Get knowledge graph",
     description: "Return the user's note nodes and resolved/unresolved [[Wiki Links]] edges for graph analysis.",
+    ...authMeta,
     inputSchema: z.object({ includeArchived: z.boolean().default(false), limit: z.number().int().min(1).max(500).default(300) }),
   }, async ({ includeArchived, limit }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -297,6 +313,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("list_attachments", {
     title: "List vault attachments",
     description: "List files in the authenticated user's private vault-attachments storage folder.",
+    ...authMeta,
     inputSchema: z.object({ limit: z.number().int().min(1).max(100).default(50) }),
   }, async ({ limit }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -311,6 +328,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("request_delete_note", {
     title: "Request note deletion",
     description: "Queue a permanent note deletion for explicit approval in the vault's AI Agents page. The agent cannot execute this destructive action directly.",
+    ...authMeta,
     inputSchema: z.object({ noteId: z.string().uuid() }),
   }, async ({ noteId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -327,6 +345,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("request_delete_folder", {
     title: "Request folder deletion",
     description: "Queue a folder deletion for explicit approval in the vault's AI Agents page. Folder deletion is refused if it contains notes or child folders.",
+    ...authMeta,
     inputSchema: z.object({ folderId: z.string().uuid() }),
   }, async ({ folderId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -348,6 +367,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("execute_approved_action", {
     title: "Execute approved action",
     description: "Execute a destructive action only after the vault owner has approved it in the AI Agents dashboard. Rechecks ownership, expiry and folder emptiness before execution.",
+    ...authMeta,
     inputSchema: z.object({ approvalId: z.string().uuid() }),
   }, async ({ approvalId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -383,6 +403,7 @@ const handler = createMcpHandler((server) => {
   server.registerTool("get_approval_status", {
     title: "Get approval status",
     description: "Check whether a requested destructive action has been approved, rejected, executed or expired by the vault owner.",
+    ...authMeta,
     inputSchema: z.object({ approvalId: z.string().uuid() }),
   }, async ({ approvalId }, context) => {
     const identity = identityFrom(context as ToolContext);
@@ -402,7 +423,7 @@ const authHandler = withMcpAuth(handler, async (_request, bearerToken) => {
     if (!identity) return undefined;
     return {
       token: bearerToken!,
-      clientId: identity.id,
+      clientId: identity.client_id || identity.id || identity.name,
       scopes: identity.scopes,
       extra: { userId: identity.user_id, agentIdentity: identity },
     };
@@ -412,6 +433,7 @@ const authHandler = withMcpAuth(handler, async (_request, bearerToken) => {
 }, {
   required: true,
   requiredScopes: ["vault:read"],
+  resourceMetadataPath: "/.well-known/oauth-protected-resource",
 });
 
 export { authHandler as GET, authHandler as POST, authHandler as DELETE };
