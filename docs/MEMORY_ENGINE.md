@@ -8,10 +8,10 @@ An additional authenticated MCP endpoint at `/api/memory/mcp` reuses the vault's
 - `memory_links`: typed relationships including supports, contradicts, supersedes and derived_from.
 - `memory_events`: database-triggered lifecycle history.
 
-Vault Markdown remains the canonical human-readable source. Memory records can point to a note with `source_note_id`. Agent-created records default to draft; no vault notes are automatically copied.
+Vault Markdown remains the canonical human-readable source. Memory records can point to a note with `source_note_id`. Agent-created records are always saved as drafts. Review and approve them in the new `/memory` owner dashboard; agents cannot promote their own draft records. No vault notes are automatically copied.
 
 ## MCP tools
-`memory_search`, `memory_get`, `memory_save`, `memory_update`, `memory_link`, `memory_timeline`, `memory_context`, `memory_archive`. All use existing `vault:read` / `vault:write` scopes and owner filtering. No permanent-delete tool is exposed; archive is reversible.
+`memory_search`, `memory_get`, `memory_save`, `memory_update`, `memory_link`, `memory_timeline`, `memory_context`, `memory_archive`. Owners review drafts and approve them in `/memory`. All use existing `vault:read` / `vault:write` scopes and owner filtering. No permanent-delete tool is exposed; archive is reversible.
 
 ## Search
 Initial retrieval uses PostgreSQL full-text ranking across titles, memory content and chunks. This works without an external API key. Semantic vectors are deferred until a multilingual embedding model and its dimensions are deliberately selected.
