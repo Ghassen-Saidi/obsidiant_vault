@@ -17,4 +17,4 @@ Vault Markdown remains the canonical human-readable source. Memory records can p
 Initial retrieval uses PostgreSQL full-text ranking across titles, memory content and chunks. This works without an external API key. Semantic vectors are deferred until a multilingual embedding model and its dimensions are deliberately selected.
 
 ## Apply
-Apply `supabase/migrations/20261206000200_create_memory_engine.sql` to the existing Supabase project. This is additive and preserves notes, folders, agent credentials and storage. It does not alter the existing agent migration history.
+Apply `supabase/migrations/20261206003048_create_memory_engine.sql` to the existing Supabase project. This is additive and preserves notes, folders, agent credentials and storage. It does not alter the existing agent migration history.
