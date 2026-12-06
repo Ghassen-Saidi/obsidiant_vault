@@ -101,7 +101,7 @@ export default function AgentsPage() {
   return <main style={styles.page}>
     <header style={styles.header}>
       <div><Link href="/" style={styles.back}>← Back to vault</Link><p style={styles.eyebrow}>INTEGRATIONS / AI AGENTS</p><h1>Connect your AI agents</h1><p style={styles.muted}>Manage credentials, review sensitive actions and inspect agent activity.</p></div>
-      <span style={styles.status}>{activeTokens.length} active credential{activeTokens.length === 1 ? "" : "s"}</span>
+      <div style={{display:"flex",alignItems:"center",gap:14}}><Link href="/memory" style={{color:"#c5f36b",fontSize:12,textDecoration:"none"}}>Review memories →</Link><span style={styles.status}>{activeTokens.length} active credential{activeTokens.length === 1 ? "" : "s"}</span></div>
     </header>
 
     {message && <div role="status" style={styles.notice}>{message}</div>}

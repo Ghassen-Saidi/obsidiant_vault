@@ -60,7 +60,7 @@ begin
    when old.status is distinct from new.status and new.status='superseded' then 'superseded' else 'updated' end;
  end if;
  insert into public.memory_events(user_id,memory_id,event_type,actor,details)
- values(new.user_id,new.id,ev,new.created_by,jsonb_build_object('title',new.title,'status',new.status));
+ values(new.user_id,new.id,ev,case when auth.uid() is not null then 'user' else 'system' end,jsonb_build_object('title',new.title,'status',new.status));
  return new;
 end; $$;
 drop trigger if exists memory_items_event_log on public.memory_items;
