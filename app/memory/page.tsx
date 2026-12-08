@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 
-type Memory = {
+type ApprovalSettings = {\n require_sensitive_review:boolean; require_personal_review:boolean; require_project_review:boolean; require_episodic_review:boolean;\n require_low_confidence_review:boolean; require_untrusted_source_review:boolean; require_document_review:boolean; require_conversation_review:boolean;\n require_trusted_assessment:boolean; minimum_auto_approval_confidence:number;\n};\ntype Memory = {
  id:string; title:string; memory_type:string; content:string; summary:string|null; confidence:number;
  status:string; source_type:string; source_ref:string|null; source_note_id:string|null; tags:string[];
  created_at:string; updated_at:string; reviewed_at:string|null;
@@ -33,7 +33,7 @@ export default function MemoryPage(){
  const [uploading,setUploading]=useState(false);
  const [captureTitle,setCaptureTitle]=useState("");
  const [captureContent,setCaptureContent]=useState("");
- const [capturing,setCapturing]=useState(false);
+ const [capturing,setCapturing]=useState(false);\n const [approvalSettings,setApprovalSettings]=useState<ApprovalSettings|null>(null);\n const [savingSettings,setSavingSettings]=useState(false);
  const load=useCallback(async()=>{
   const {data}=await supabase.auth.getSession();const user=data.session?.user;
   if(!user){setUserId(null);setMemories([]);setLoading(false);return;}
@@ -44,7 +44,7 @@ export default function MemoryPage(){
  },[]);
  useEffect(()=>{void load();const {data:listener}=supabase.auth.onAuthStateChange(()=>{void load();});return()=>listener.subscription.unsubscribe();},[load]);
  const visible=useMemo(()=>memories.filter(m=>(status==="all"||m.status===status)&&(type==="all"||m.memory_type===type)&&(!search||[m.title,m.content,m.summary??"",m.tags.join(" ")].join(" ").toLowerCase().includes(search.toLowerCase()))),[memories,status,type,search]);
- const uploadDocument=async(file:File)=>{
+ const saveApprovalSettings=async(next:ApprovalSettings)=>{\n  setSavingSettings(true);setMessage("");\n  try{const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Sign in again to change approval settings.");\n   const response=await fetch("/api/memory/approval-settings",{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(next)});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Could not save settings.");setApprovalSettings(payload.settings);setMessage("Approval settings saved.");\n  }catch(error){setMessage(error instanceof Error?error.message:"Could not save settings.");}finally{setSavingSettings(false);}\n };\n const toggleApprovalRule=(key:keyof ApprovalSettings,value:boolean)=>{if(!approvalSettings)return;const next={...approvalSettings,[key]:value};setApprovalSettings(next);void saveApprovalSettings(next);};\n const uploadDocument=async(file:File)=>{
   setUploading(true);setMessage("");
   try{const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Sign in again to upload.");
    const body=new FormData();body.append("file",file);
