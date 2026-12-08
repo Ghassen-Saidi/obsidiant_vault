@@ -12,7 +12,7 @@ export function assessMemoryApproval(input: {
   const eligibleSource = input.sourceType === "conversation" || input.sourceType === "document";
   const eligibleType = input.memoryType === "knowledge" || input.memoryType === "operational";
   const highConfidence = Number.isFinite(input.confidence) && input.confidence >= 0.95;
-  const automatic = !input.forceReview && !detectedSensitive && eligibleSource && eligibleType && highConfidence;
+  // Caller-supplied confidence is untrusted. Automatic activation is only permitted\n  // after a future server-side classifier explicitly marks its assessment trusted.\n  const automatic = input.trustedAssessment === true && !input.forceReview && !detectedSensitive && eligibleSource && eligibleType && highConfidence;
   return {
     status: automatic ? "active" as const : "draft" as const,
     isSensitive: detectedSensitive,
@@ -52,7 +52,7 @@ export async function embedMemoryChunks(db: SupabaseClient, userId: string, memo
 export async function ingestMemoryText(db: SupabaseClient, userId: string, input: {
   title: string; content: string; memoryType?: "personal"|"knowledge"|"project"|"episodic"|"operational";
   sourceType?: "manual"|"note"|"conversation"|"document"|"agent"|"system";
-  sourceRef?: string; tags?: string[]; confidence?: number; isSensitive?: boolean; forceReview?: boolean;
+  sourceRef?: string; tags?: string[]; confidence?: number; isSensitive?: boolean; forceReview?: boolean; trustedAssessment?: boolean;
 }) {
   const title = input.title.trim();
   const content = input.content.trim();
@@ -63,7 +63,7 @@ export async function ingestMemoryText(db: SupabaseClient, userId: string, input
   const confidence = Math.min(1, Math.max(0, input.confidence ?? 0.8));
   const approval = assessMemoryApproval({
     title, content, memoryType, sourceType, confidence,
-    isSensitive: input.isSensitive, forceReview: input.forceReview,
+    isSensitive: input.isSensitive, forceReview: input.forceReview, trustedAssessment: input.trustedAssessment,
   });
   const { data, error } = await db.from("memory_items").insert({
     user_id: userId, memory_type: memoryType, title, content, confidence,
