@@ -6,19 +6,36 @@ function configured(base?: string, key?: string) {
   if (!base || !key) throw new Error("Provider is not configured. Add its server-side API base URL and key in Vercel.");
   return { base: base.replace(/\/$/, ""), key };
 }
-async function jsonRequest(url: string, key: string, body: unknown) {
-  const response = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+key}, body:JSON.stringify(body), signal:AbortSignal.timeout(60000) });
-  if (!response.ok) throw new Error("AI provider returned HTTP "+response.status+".");
+function reasoningConfig() {
+  const provider = (process.env.LLM_PROVIDER || "openai-compatible").toLowerCase();
+  if (provider === "openrouter") {
+    const c = configured("https://openrouter.ai/api/v1", process.env.OPENROUTER_API_KEY);
+    const model = process.env.OPENROUTER_MODEL || process.env.LLM_MODEL;
+    if (!model) throw new Error("OPENROUTER_MODEL (or LLM_MODEL) is not configured.");
+    return { ...c, model, provider, headers: {
+      "HTTP-Referer": process.env.OPENROUTER_SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://obsidiant-vault.vercel.app",
+      "X-Title": process.env.OPENROUTER_APP_NAME || "Obsidian't Vault JARVIS",
+    }};
+  }
+  const c = configured(process.env.LLM_API_BASE_URL, process.env.LLM_API_KEY);
+  const model = process.env.LLM_MODEL;
+  if (!model) throw new Error("LLM_MODEL is not configured.");
+  return { ...c, model, provider, headers: {} as Record<string,string> };
+}
+async function jsonRequest(url: string, key: string, body: unknown, extraHeaders: Record<string,string> = {}) {
+  const response = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+key,...extraHeaders}, body:JSON.stringify(body), signal:AbortSignal.timeout(60000) });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error("AI provider returned HTTP "+response.status+": "+detail);
+  }
   return response.json() as Promise<Record<string, any>>;
 }
 export async function chatCompletion(messages: ChatMessage[]) {
-  const c=configured(process.env.LLM_API_BASE_URL,process.env.LLM_API_KEY);
-  const model=process.env.LLM_MODEL;
-  if(!model) throw new Error("LLM_MODEL is not configured.");
-  const payload=await jsonRequest(endpoint(c.base,"/chat/completions"),c.key,{model,messages,temperature:0.4});
+  const c=reasoningConfig();
+  const payload=await jsonRequest(endpoint(c.base,"/chat/completions"),c.key,{model:c.model,messages,temperature:0.4},c.headers);
   const text=payload.choices?.[0]?.message?.content;
   if(typeof text!=="string") throw new Error("Chat completion response did not contain message content.");
-  return {text,model:payload.model??model,usage:payload.usage??null};
+  return {text,model:payload.model??c.model,provider:c.provider,usage:payload.usage??null};
 }
 export async function synthesizeSpeech(text: string, voice?: string) {
   const c=configured(process.env.TTS_API_BASE_URL,process.env.TTS_API_KEY);
