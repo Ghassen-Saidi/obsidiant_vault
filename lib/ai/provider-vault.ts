@@ -77,3 +77,11 @@ export async function providerRequest(provider:ProviderName,apiKey:string,model:
  const text=payload.choices?.[0]?.message?.content;if(typeof text!=="string")throw new Error("Provider response did not contain message content.");
  return{text,model:payload.model??model,usage:payload.usage??null};
 }
+
+export async function decryptCredentialForProxy(credentialId:string, ownerId:string){
+ const {data,error}=await admin().from("ai_provider_credentials")
+  .select("id,provider,encrypted_secret,encryption_iv,encryption_tag,is_enabled")
+  .eq("id",credentialId).eq("user_id",ownerId).eq("is_enabled",true).single();
+ if(error||!data)throw new Error("Shared credential is unavailable.");
+ return {provider:data.provider as ProviderName,apiKey:decryptSecret(data)};
+}
