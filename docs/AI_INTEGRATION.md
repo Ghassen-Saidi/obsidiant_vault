@@ -43,3 +43,22 @@ The current ingestion primitive accepts extracted text, not arbitrary binary upl
 ## Reasoning and voice
 
 Reasoning, STT and TTS credentials are not required for the memory engine. Their provider adapters will be configured when keys and final provider choices are supplied. Do not put API keys in source control or `NEXT_PUBLIC_*` variables.
+
+
+## Reasoning and voice provider adapters
+
+The authenticated AI MCP endpoint also exposes:
+- `assistant_chat`: OpenAI-compatible `/chat/completions`.
+- `assistant_transcribe_audio`: OpenAI-compatible `/audio/transcriptions`.
+- `assistant_synthesize_speech`: OpenAI-compatible `/audio/speech`.
+
+Configure server-side variables when provider keys are ready:
+- Reasoning: `LLM_API_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`.
+- STT: `STT_API_BASE_URL`, `STT_API_KEY`, `STT_MODEL`.
+- TTS: `TTS_API_BASE_URL`, `TTS_API_KEY`, `TTS_MODEL`, optional `TTS_VOICE`.
+
+These adapters provide a common API contract, not a guarantee that every provider supports the same audio formats, voices, languages or response schema. Confirm the selected provider's endpoint compatibility before adding credentials. Gemini native realtime audio is not implemented by these generic adapters.
+
+## Deployment verification
+
+A successful Vercel build confirms compilation and route registration, not provider authentication or end-to-end MCP execution. Those require a valid agent credential and real provider credentials. The health route is intentionally non-sensitive and does not prove database or provider connectivity.
