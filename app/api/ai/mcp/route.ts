@@ -1,7 +1,7 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { embeddingConfig, createEmbedding } from "@/lib/ai/embeddings";
-import { chatCompletion, synthesizeSpeech, transcribeAudio } from "@/lib/ai/providers";
+import { chatCompletion, reasoningProviderStatus, synthesizeSpeech, transcribeAudio } from "@/lib/ai/providers";
 import { embedMemoryChunks, ingestMemoryText } from "@/lib/ai/memory";
 import { getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
 
@@ -25,7 +25,7 @@ const handler = createMcpHandler(server => {
 
   register("assistant_chat", {
     title: "Chat with configured reasoning model",
-    description: "Send conversation messages to the configured OpenAI-compatible reasoning provider. Requires LLM_API_BASE_URL, LLM_API_KEY and LLM_MODEL.",
+    description: "Send conversation messages to the configured reasoning provider. Supports OpenRouter preferred and fallback models.",
     ...authMeta,
     inputSchema: z.object({ messages: z.array(z.object({ role: z.enum(["system","user","assistant"]), content: z.string().min(1).max(20000) })).min(1).max(30) }),
   }, async ({ messages }, ctx) => {
@@ -91,7 +91,7 @@ const handler = createMcpHandler(server => {
     const e = embeddingConfig();
     return result({
       embeddings: { provider: e.provider, model: e.model, models: e.models, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY), selection: "ordered automatic fallback" },
-      reasoning: { provider: process.env.LLM_PROVIDER ?? "openai-compatible", model: process.env.LLM_MODEL ?? null, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL) },
+      reasoning: reasoningProviderStatus(),
       speechToText: { provider: process.env.STT_PROVIDER ?? "openai-compatible", model: process.env.STT_MODEL ?? null, configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY && process.env.STT_MODEL) },
       textToSpeech: { provider: process.env.TTS_PROVIDER ?? "openai-compatible", model: process.env.TTS_MODEL ?? null, configured: Boolean(process.env.TTS_API_BASE_URL && process.env.TTS_API_KEY && process.env.TTS_MODEL) },
       secretsReturned: false,
