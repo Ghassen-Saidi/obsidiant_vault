@@ -69,6 +69,7 @@ export async function POST(request: Request) {
   const parsed=RequestSchema.safeParse(body);
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??"Invalid request."},{status:400});
   const p=parsed.data;
+  if (p.expiresAt && new Date(p.expiresAt).getTime() <= Date.now()) return Response.json({error:"Requested expiry must be in the future."},{status:400});
   const {data:credential,error}=await auth.db.from("ai_provider_credentials").select("id,user_id,sharing_policy,is_enabled").eq("id",p.credentialId).single();
   if(error||!credential||!credential.is_enabled||credential.user_id===auth.user.id||!credential.sharing_policy?.enabled)return Response.json({error:"This credential is not available for sharing."},{status:404});
   const rules=credential.sharing_policy.auto_approve_rules??{};
@@ -106,6 +107,7 @@ export async function PATCH(request: Request) {
   const parsed=DecisionSchema.safeParse(await request.json().catch(()=>null));
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??"Invalid decision."},{status:400});
   const p=parsed.data,db=auth.db,uid=auth.user.id;
+  if (p.expiresAt && new Date(p.expiresAt).getTime() <= Date.now()) return Response.json({error:"Expiry must be in the future."},{status:400});
   if(p.action==="revoke"){
     if(!p.grantId)return Response.json({error:"Grant id required."},{status:400});
     const {error}=await db.from("ai_credential_grants").update({is_active:false,revoked_at:new Date().toISOString()}).eq("id",p.grantId).eq("owner_user_id",uid).eq("is_active",true);
@@ -122,6 +124,9 @@ export async function PATCH(request: Request) {
   }
   const capsAllowed=p.capabilities??req.requested_capabilities,modelsAllowed=p.models??req.requested_models;
   if(capsAllowed.some((x:string)=>!req.requested_capabilities.includes(x))||modelsAllowed.some((x:string)=>!req.requested_models.includes(x)))return Response.json({error:"Approval cannot exceed the requested capabilities or models."},{status:400});
+  const withinRequestedLimit=(requested:number|null,approved:number|undefined)=>requested===null||requested===undefined||approved===undefined||approved<=requested;
+  if (!withinRequestedLimit(req.requested_max_requests_per_day,p.maxRequestsPerDay)||!withinRequestedLimit(req.requested_max_tokens_per_day,p.maxTokensPerDay)) return Response.json({error:"Approved quotas cannot exceed the requested quotas."},{status:400});
+  if (req.requested_expires_at && p.expiresAt && new Date(p.expiresAt).getTime()>new Date(req.requested_expires_at).getTime()) return Response.json({error:"Approved expiry cannot exceed the requested expiry."},{status:400});
   const limits=(requested:number|null,approved:number|undefined)=>approved??requested;
   const {error:grantError}=await db.from("ai_credential_grants").insert({
     credential_id:req.credential_id,source_request_id:req.id,owner_user_id:uid,grantee_user_id:req.requester_user_id,
