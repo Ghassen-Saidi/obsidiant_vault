@@ -6,13 +6,16 @@ function configured(base?: string, key?: string) {
   if (!base || !key) throw new Error("Provider is not configured. Add its server-side API base URL and key in Vercel.");
   return { base: base.replace(/\/$/, ""), key };
 }
+function listModels(value?: string) {
+  return [...new Set((value || "").split(",").map(item => item.trim()).filter(Boolean))];
+}
 function reasoningConfig() {
   const provider = (process.env.LLM_PROVIDER || "openai-compatible").toLowerCase();
   if (provider === "openrouter") {
     const c = configured("https://openrouter.ai/api/v1", process.env.OPENROUTER_API_KEY);
     const model = process.env.OPENROUTER_MODEL || process.env.LLM_MODEL;
     if (!model) throw new Error("OPENROUTER_MODEL (or LLM_MODEL) is not configured.");
-    return { ...c, model, provider, headers: {
+    return { ...c, model, models: [model, ...listModels(process.env.OPENROUTER_FALLBACK_MODELS).filter(item => item !== model)], provider, headers: {
       "HTTP-Referer": process.env.OPENROUTER_SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://obsidiant-vault.vercel.app",
       "X-Title": process.env.OPENROUTER_APP_NAME || "Obsidian't Vault JARVIS",
     }};
@@ -20,7 +23,16 @@ function reasoningConfig() {
   const c = configured(process.env.LLM_API_BASE_URL, process.env.LLM_API_KEY);
   const model = process.env.LLM_MODEL;
   if (!model) throw new Error("LLM_MODEL is not configured.");
-  return { ...c, model, provider, headers: {} as Record<string,string> };
+  return { ...c, model, models: [model], provider, headers: {} as Record<string,string> };
+}
+export function reasoningProviderStatus() {
+  const provider = (process.env.LLM_PROVIDER || "openai-compatible").toLowerCase();
+  if (provider === "openrouter") {
+    const primary = process.env.OPENROUTER_MODEL || process.env.LLM_MODEL || null;
+    const fallbacks = listModels(process.env.OPENROUTER_FALLBACK_MODELS).filter(item => item !== primary);
+    return { provider, model: primary, fallbackModels: fallbacks, fallbackEnabled: fallbacks.length > 0, configured: Boolean(process.env.OPENROUTER_API_KEY && primary), keyPresent: Boolean(process.env.OPENROUTER_API_KEY) };
+  }
+  return { provider, model: process.env.LLM_MODEL || null, fallbackModels: [], fallbackEnabled: false, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL), keyPresent: Boolean(process.env.LLM_API_KEY) };
 }
 async function jsonRequest(url: string, key: string, body: unknown, extraHeaders: Record<string,string> = {}) {
   const response = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+key,...extraHeaders}, body:JSON.stringify(body), signal:AbortSignal.timeout(60000) });
@@ -32,10 +44,18 @@ async function jsonRequest(url: string, key: string, body: unknown, extraHeaders
 }
 export async function chatCompletion(messages: ChatMessage[]) {
   const c=reasoningConfig();
-  const payload=await jsonRequest(endpoint(c.base,"/chat/completions"),c.key,{model:c.model,messages,temperature:0.4},c.headers);
-  const text=payload.choices?.[0]?.message?.content;
-  if(typeof text!=="string") throw new Error("Chat completion response did not contain message content.");
-  return {text,model:payload.model??c.model,provider:c.provider,usage:payload.usage??null};
+  const failures: string[] = [];
+  for (const model of c.models) {
+    try {
+      const payload=await jsonRequest(endpoint(c.base,"/chat/completions"),c.key,{model,messages,temperature:0.4},c.headers);
+      const text=payload.choices?.[0]?.message?.content;
+      if(typeof text!=="string") throw new Error("Chat completion response did not contain message content.");
+      return {text,model:payload.model??model,provider:c.provider,usage:payload.usage??null,fallbackUsed:model!==c.model,attemptedModels:failures.length+1};
+    } catch(error) {
+      failures.push(model+": "+(error instanceof Error?error.message:"request failed"));
+    }
+  }
+  throw new Error("All configured reasoning models failed. "+failures.join(" | "));
 }
 export async function synthesizeSpeech(text: string, voice?: string) {
   const c=configured(process.env.TTS_API_BASE_URL,process.env.TTS_API_KEY);
