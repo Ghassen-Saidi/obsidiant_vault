@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 import mammoth from "mammoth";
-import pdf from "pdf-parse";
 import { randomUUID } from "node:crypto";
 import { ingestMemoryText, embedMemoryChunks } from "@/lib/ai/memory";
 import { embeddingConfig } from "@/lib/ai/embeddings";
@@ -19,7 +18,8 @@ async function extractText(buffer: Buffer, mime: string, filename: string) {
     return buffer.toString("utf8");
   }
   if (mime === "application/pdf" || ext === "pdf") {
-    const parsed = await pdf(buffer);
+    const pdfModule = await import("pdf-parse");
+    const parsed = await pdfModule.default(buffer);
     return parsed.text;
   }
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || ext === "docx") {
