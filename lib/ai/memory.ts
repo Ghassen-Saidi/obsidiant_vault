@@ -17,7 +17,7 @@ export async function assessMemoryApproval(db: SupabaseClient, userId: string, i
     { key: "project", required: settings.require_project_review && input.memoryType === "project", reason: "Project memory category" },
     { key: "episodic", required: settings.require_episodic_review && input.memoryType === "episodic", reason: "Episodic memory category" },
     { key: "low_confidence", required: settings.require_low_confidence_review && input.confidence < settings.minimum_auto_approval_confidence, reason: "Confidence below your configured threshold" },
-    { key: "untrusted_source", required: settings.require_untrusted_source_review && !input.trustedAssessment, reason: "No trusted server-side assessment" },
+    { key: "untrusted_source", required: settings.require_untrusted_source_review && !["document","conversation"].includes(input.sourceType), reason: "Untrusted or manually supplied source" },\n    { key: "trusted_assessment", required: settings.require_trusted_assessment && !input.trustedAssessment, reason: "No trusted server-side assessment" },
     { key: "document", required: settings.require_document_review && input.sourceType === "document", reason: "Document source" },
     { key: "conversation", required: settings.require_conversation_review && input.sourceType === "conversation", reason: "Conversation source" },
     { key: "explicit_force_review", required: input.forceReview === true, reason: "The ingestion workflow explicitly requires review" },
