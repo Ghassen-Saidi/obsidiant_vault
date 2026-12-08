@@ -55,7 +55,7 @@ as $$
     m.id, m.memory_type, m.title, m.content, m.summary, m.confidence,
     m.status, m.source_type, m.source_note_id, m.source_ref, m.tags,
     m.metadata, m.updated_at,
-    max((1 - (c.embedding <=> p_query_embedding))::real) as similarity
+    max((1 - (c.embedding OPERATOR(extensions.<=>) p_query_embedding))::real) as similarity
   from public.memory_chunks c
   join public.memory_items m
     on m.id = c.memory_id and m.user_id = c.user_id
@@ -66,7 +66,7 @@ as $$
     and c.embedding_model = p_embedding_model
     and (p_memory_type is null or m.memory_type = p_memory_type)
   group by m.id
-  having max((1 - (c.embedding <=> p_query_embedding))::real) >= p_min_similarity
+  having max((1 - (c.embedding OPERATOR(extensions.<=>) p_query_embedding))::real) >= p_min_similarity
   order by similarity desc, m.updated_at desc
   limit least(greatest(p_limit, 1), 100);
 $$;
