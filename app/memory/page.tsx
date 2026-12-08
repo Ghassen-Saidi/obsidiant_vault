@@ -38,6 +38,8 @@ export default function MemoryPage(){
   const {data}=await supabase.auth.getSession();const user=data.session?.user;
   if(!user){setUserId(null);setMemories([]);setLoading(false);return;}
   setUserId(user.id);
+  const token=data.session?.access_token;
+  if(token){const response=await fetch("/api/memory/approval-settings",{headers:{Authorization:"Bearer "+token}});if(response.ok){const payload=await response.json();setApprovalSettings(payload.settings);}}
   const {data:rows,error}=await supabase.from("memory_items").select("id,title,memory_type,content,summary,confidence,status,source_type,source_ref,source_note_id,tags,created_at,updated_at,reviewed_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(500);
   if(error)setMessage(error.message);else setMemories((rows??[]) as Memory[]);
   setLoading(false);
@@ -74,6 +76,22 @@ export default function MemoryPage(){
    <Link href="/agents" style={{color:"#b7c3cc"}}>Agent settings →</Link>
   </header>
   {message&&<p role="status" style={{...styles.panel,borderColor:"#52683d"}}>{message}</p>}
+  <section style={styles.panel}>
+   <h2 style={{fontSize:19,marginTop:0}}>Approval and security rules</h2>
+   <p style={styles.muted}>Each requirement can be independently enabled. Changes affect new memories; existing drafts remain drafts.</p>
+   {!approvalSettings?<p style={styles.muted}>Loading settings…</p>:<>
+    {([
+      ["require_sensitive_review","Sensitive information"],["require_personal_review","Personal memories"],
+      ["require_project_review","Project memories"],["require_episodic_review","Episodic memories"],
+      ["require_low_confidence_review","Low-confidence memories"],["require_untrusted_source_review","Untrusted sources"],
+      ["require_document_review","Uploaded documents"],["require_conversation_review","Conversation captures"],
+      ["require_trusted_assessment","Trusted classifier assessment"],
+    ] as Array<[keyof ApprovalSettings,string]>).map(([key,label])=><label key={key} style={{display:"flex",justifyContent:"space-between",padding:"10px 0",gap:12,borderBottom:"1px solid #252c34"}}><span>{label}</span><input type="checkbox" checked={Boolean(approvalSettings[key])} disabled={savingSettings} onChange={e=>toggleApprovalRule(key,e.target.checked)}/></label>)}
+    <label style={{display:"block",paddingTop:14}}>Minimum classifier confidence: {Math.round(approvalSettings.minimum_auto_approval_confidence*100)}%
+     <input type="range" min="0.5" max="1" step="0.01" value={approvalSettings.minimum_auto_approval_confidence} disabled={savingSettings} onChange={e=>{const next={...approvalSettings,minimum_auto_approval_confidence:Number(e.target.value)};setApprovalSettings(next);}} onMouseUp={()=>approvalSettings&&void saveApprovalSettings(approvalSettings)} onTouchEnd={()=>approvalSettings&&void saveApprovalSettings(approvalSettings)} style={{width:"100%"}}/>
+    </label>
+   </>}
+  </section>
   <section style={styles.panel}>
    <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:12}}>
     <div style={{flex:"2 1 220px"}}><input style={styles.input} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search memories…"/></div>
