@@ -45,6 +45,18 @@ The current ingestion primitive accepts extracted text, not arbitrary binary upl
 Reasoning, STT and TTS credentials are not required for the memory engine. Their provider adapters will be configured when keys and final provider choices are supplied. Do not put API keys in source control or `NEXT_PUBLIC_*` variables.
 
 
+## OpenRouter reasoning and classification
+
+Reasoning supports OpenRouter as a first-class provider. Set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. The preferred model is attempted first, followed by the comma-separated ordered list in `OPENROUTER_FALLBACK_MODELS`.
+
+Memory classification can be configured independently using `MEMORY_CLASSIFIER_PROVIDER=openrouter`, `MEMORY_CLASSIFIER_MODEL`, and `MEMORY_CLASSIFIER_FALLBACK_MODELS`. If classifier-specific models are omitted, it uses the reasoning OpenRouter model and fallback list.
+
+Fallback is application-managed: models are attempted sequentially. A failed request, invalid response, or invalid classifier JSON moves to the next configured model. If all fail, reasoning returns an error and classification returns a failed status with zero confidence, preserving the approval fallback. The classifier requires models that support Chat Completions and JSON mode.
+
+The authenticated `ai_provider_status` tool reports the primary model, configured fallback models, and whether fallback is enabled without exposing secrets. This is configuration status, not a live provider connectivity test.
+
+Keep API keys in server-side Vercel environment variables only. Never use `NEXT_PUBLIC_*` for secrets.
+
 ## Reasoning and voice provider adapters
 
 The authenticated AI MCP endpoint also exposes:
