@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 
 export type MemoryClassification = {
-  status: "complete" | "unavailable" | "failed";\n  category: "personal" | "knowledge" | "project" | "episodic" | "operational";
+  status: "complete" | "unavailable" | "failed";
+  category: "personal" | "knowledge" | "project" | "episodic" | "operational";
   provider: string;
   model: string | null;
   confidence: number;
@@ -78,7 +79,8 @@ async function modelClassify(text: string, requestedCategory: string) {
 }
 
 export async function classifyMemoryText(input: { title: string; content: string; requestedCategory: string }): Promise<MemoryClassification> {
-  const text = input.title + "\n" + input.content;
+  const text = input.title + "
+" + input.content;
   const deterministic = deterministicSensitive(text);
   const languages = languageHints(text);
   try {
