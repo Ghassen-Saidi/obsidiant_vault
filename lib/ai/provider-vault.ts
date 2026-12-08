@@ -70,7 +70,7 @@ export async function providerRequest(provider:ProviderName,apiKey:string,model:
  else if(provider==="groq")url="https://api.groq.com/openai/v1/chat/completions";
  else if(provider==="gemini"){url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);headers={"Content-Type":"application/json"};}
  else throw new Error("This provider is not yet enabled for chat completions.");
- const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(provider==="gemini"?{contents:[{parts:[{text:String((body.messages as any[])?.map(m=>m.content).join("\n")??"")}]}]}:{...body,model}),signal:AbortSignal.timeout(60000)});
+ const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(provider==="gemini"?{contents:[{parts:[{text:String((body.messages as any[])?.map(m=>m.content).join("\n")??"")}]}],generationConfig:{maxOutputTokens:2048}}:{...body,model,max_tokens:2048}),signal:AbortSignal.timeout(60000)});
  if(!response.ok)throw new Error("Provider request failed (HTTP "+response.status+"): "+(await response.text()).slice(0,300));
  const payload=await response.json() as any;
  if(provider==="gemini")return{text:payload.candidates?.[0]?.content?.parts?.map((p:any)=>p.text??"").join("")??"",model,usage:payload.usageMetadata??null};
