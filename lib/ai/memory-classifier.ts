@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 
 export type MemoryClassification = {
-  status: "complete" | "unavailable" | "failed";
+  status: "complete" | "unavailable" | "failed";\n  category: "personal" | "knowledge" | "project" | "episodic" | "operational";
   provider: string;
   model: string | null;
   confidence: number;
@@ -84,13 +84,13 @@ export async function classifyMemoryText(input: { title: string; content: string
   try {
     const model = await modelClassify(text, input.requestedCategory);
     if (!model) return {
-      status: "unavailable", provider: "deterministic-fallback", model: null, confidence: 0,
+      status: "unavailable", category: input.requestedCategory as MemoryClassification["category"], provider: "deterministic-fallback", model: null, confidence: 0,
       labels: deterministic.labels, detectedSensitive: deterministic.sensitive, languageHints: languages,
       reason: "No classifier API credentials/model configured; deterministic checks only.",
       version: "jarvis-classifier-v1",
     };
     return {
-      status: "complete", provider: "openai-compatible", model: model.model,
+      status: "complete", category: model.category, provider: "openai-compatible", model: model.model,
       confidence: model.confidence,
       labels: [...new Set([...model.labels, ...deterministic.labels])],
       detectedSensitive: deterministic.sensitive || model.sensitive,
@@ -100,7 +100,7 @@ export async function classifyMemoryText(input: { title: string; content: string
     };
   } catch (error) {
     return {
-      status: "failed", provider: "openai-compatible", model: process.env.MEMORY_CLASSIFIER_MODEL || process.env.LLM_MODEL || null,
+      status: "failed", category: input.requestedCategory as MemoryClassification["category"], provider: "openai-compatible", model: process.env.MEMORY_CLASSIFIER_MODEL || process.env.LLM_MODEL || null,
       confidence: 0, labels: deterministic.labels, detectedSensitive: deterministic.sensitive,
       languageHints: languages, reason: error instanceof Error ? error.message : "Classifier failed.",
       version: "jarvis-classifier-v1",
