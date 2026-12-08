@@ -31,7 +31,7 @@ export async function POST(request:Request){
 
  // Reserve a conservative token budget before contacting the provider. The database
  // function serializes reservations per grant, preventing concurrent request-limit bypass.
- const estimatedInput=Math.ceil(messages.reduce((n,m)=>n+m.content.length,0)/4);
+ const estimatedInput=Math.ceil(messages.reduce((n,m)=>n+m.content.length,0)/2);
  const reservedTokens=estimatedInput+2048;
  const {data:reservationRows,error:reserveError}=await db.rpc("reserve_ai_credential_usage",{
   p_grant_id:grant.id,p_requester_user_id:uid,p_capability:capability,p_model:model,p_reserved_tokens:reservedTokens
