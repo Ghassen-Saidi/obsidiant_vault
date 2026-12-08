@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     try {
       const memory = await ingestMemoryText(db, auth.user.id, {
         title: file.name.slice(0, 240), content: text, memoryType: "knowledge",
-        sourceType: "document", sourceRef: objectPath, confidence: 0.8, forceReview: true,
+        sourceType: "document", sourceRef: objectPath, confidence: 0.8,
         tags: ["uploaded-document", filename.split(".").pop() || "file"],
       });
       const config = embeddingConfig();
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       return Response.json({
         success: true, memory, document: { filename: file.name, mimeType: mime, bytes: file.size, extractedChars: text.length, storage: "private" },
         embedding,
-        review: "Document imports always start as drafts. The owner must review extracted content before activation.",
+        review: memory.status === "draft" ? "Document is awaiting approval under your configured rules." : "Document was activated because all configured approval requirements passed.",
       }, { status: 201 });
     } catch (error) {
       await db.storage.from(BUCKET).remove([objectPath]);
