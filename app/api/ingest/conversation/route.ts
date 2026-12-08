@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       : { configured: false, embedded: 0, reason: "Embedding credentials have not been configured." };
     return Response.json({
       success: true, memory, embedding,
-      review: "Conversation capture is explicit and starts as a draft. Review it in /memory before activation.",
+      review: memory.status === "draft" ? "Conversation memory is awaiting approval under your configured rules." : "Conversation memory was activated because all configured approval requirements passed.",
     }, { status: 201 });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Conversation ingestion failed." }, { status: 500 });
