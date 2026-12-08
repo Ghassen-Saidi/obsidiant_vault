@@ -62,3 +62,7 @@ These adapters provide a common API contract, not a guarantee that every provide
 ## Deployment verification
 
 A successful Vercel build confirms compilation and route registration, not provider authentication or end-to-end MCP execution. Those require a valid agent credential and real provider credentials. The health route is intentionally non-sensitive and does not prove database or provider connectivity.
+
+## Memory-augmented reasoning
+
+The `assistant_chat` tool retrieves up to eight owner-approved active memories using the existing PostgreSQL full-text search RPC, then adds them to the model context as explicitly untrusted reference data. Draft and archived memories are excluded. Semantic retrieval can be added as a configurable retrieval mode after a real embedding provider is configured and benchmarked.
