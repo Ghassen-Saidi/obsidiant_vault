@@ -5,25 +5,33 @@ import { createEmbedding, embeddingConfig, vectorLiteral } from "@/lib/ai/embedd
 const SENSITIVE_PATTERN = /\b(password|passcode|secret key|api key|token|private key|bank account|credit card|passport|national id|medical|diagnosis|medication|health condition|address|phone number|email address|salary|political|religious|sexual|trauma|therapy)\b/i;
 
 export function assessMemoryApproval(input: {
-  title: string; content: string; memoryType: string; sourceType: string;
-  confidence: number; isSensitive?: boolean; forceReview?: boolean;
+  title: string;
+  content: string;
+  memoryType: string;
+  sourceType: string;
+  confidence: number;
+  isSensitive?: boolean;
+  forceReview?: boolean;
+  trustedAssessment?: boolean;
 }) {
   const detectedSensitive = input.isSensitive === true || SENSITIVE_PATTERN.test(input.title + "\n" + input.content);
   const eligibleSource = input.sourceType === "conversation" || input.sourceType === "document";
   const eligibleType = input.memoryType === "knowledge" || input.memoryType === "operational";
   const highConfidence = Number.isFinite(input.confidence) && input.confidence >= 0.95;
-  // Caller-supplied confidence is untrusted. Automatic activation is only permitted\n  // after a future server-side classifier explicitly marks its assessment trusted.\n  const automatic = input.trustedAssessment === true && !input.forceReview && !detectedSensitive && eligibleSource && eligibleType && highConfidence;
+  // Caller-supplied confidence is untrusted. Only a future server-side classifier
+  // may set trustedAssessment after a validated extraction/classification step.
+  const automatic = input.trustedAssessment === true && !input.forceReview && !detectedSensitive && eligibleSource && eligibleType && highConfidence;
   return {
     status: automatic ? "active" as const : "draft" as const,
     isSensitive: detectedSensitive,
     reviewedAt: automatic ? new Date().toISOString() : null,
     reason: automatic
-      ? "Hybrid policy: non-sensitive knowledge/operational memory from an allowed source with confidence >= 0.95."
+      ? "Hybrid policy: trusted non-sensitive knowledge/operational memory with confidence >= 0.95."
       : detectedSensitive ? "Sensitive content requires owner review."
       : !eligibleSource ? "Source type is not eligible for automatic approval."
       : !eligibleType ? "Personal, project and episodic memories require owner review."
       : !highConfidence ? "Confidence is below the 0.95 automatic-approval threshold."
-      : "Owner review was explicitly requested.",
+      : "Trusted server-side classification is not yet enabled; owner review is required.",
   };
 }
 
@@ -40,7 +48,9 @@ export async function embedMemoryChunks(db: SupabaseClient, userId: string, memo
     const result = await createEmbedding(chunk.content);
     if (result.vector.length !== config.dimensions) throw new Error("Embedding dimension mismatch.");
     const { error: updateError } = await db.from("memory_chunks").update({
-      embedding: vectorLiteral(result.vector), embedding_model: result.model, embedded_at: new Date().toISOString(),
+      embedding: vectorLiteral(result.vector),
+      embedding_model: result.model,
+      embedded_at: new Date().toISOString(),
     }).eq("id", chunk.id).eq("user_id", userId);
     if (updateError) throw new Error(updateError.message);
     usedModels.add(result.model);
@@ -50,9 +60,16 @@ export async function embedMemoryChunks(db: SupabaseClient, userId: string, memo
 }
 
 export async function ingestMemoryText(db: SupabaseClient, userId: string, input: {
-  title: string; content: string; memoryType?: "personal"|"knowledge"|"project"|"episodic"|"operational";
+  title: string;
+  content: string;
+  memoryType?: "personal"|"knowledge"|"project"|"episodic"|"operational";
   sourceType?: "manual"|"note"|"conversation"|"document"|"agent"|"system";
-  sourceRef?: string; tags?: string[]; confidence?: number; isSensitive?: boolean; forceReview?: boolean; trustedAssessment?: boolean;
+  sourceRef?: string;
+  tags?: string[];
+  confidence?: number;
+  isSensitive?: boolean;
+  forceReview?: boolean;
+  trustedAssessment?: boolean;
 }) {
   const title = input.title.trim();
   const content = input.content.trim();
@@ -63,13 +80,23 @@ export async function ingestMemoryText(db: SupabaseClient, userId: string, input
   const confidence = Math.min(1, Math.max(0, input.confidence ?? 0.8));
   const approval = assessMemoryApproval({
     title, content, memoryType, sourceType, confidence,
-    isSensitive: input.isSensitive, forceReview: input.forceReview, trustedAssessment: input.trustedAssessment,
+    isSensitive: input.isSensitive,
+    forceReview: input.forceReview,
+    trustedAssessment: input.trustedAssessment,
   });
   const { data, error } = await db.from("memory_items").insert({
-    user_id: userId, memory_type: memoryType, title, content, confidence,
-    status: approval.status, reviewed_at: approval.reviewedAt,
-    is_sensitive: approval.isSensitive, auto_approval_reason: approval.reason,
-    embedding_policy: "automatic", source_type: sourceType, source_ref: input.sourceRef ?? null,
+    user_id: userId,
+    memory_type: memoryType,
+    title,
+    content,
+    confidence,
+    status: approval.status,
+    reviewed_at: approval.reviewedAt,
+    is_sensitive: approval.isSensitive,
+    auto_approval_reason: approval.reason,
+    embedding_policy: "automatic",
+    source_type: sourceType,
+    source_ref: input.sourceRef ?? null,
     tags: [...new Set((input.tags ?? []).map(t => t.trim()).filter(Boolean))].slice(0, 40),
     created_by: "agent",
   }).select("id,title,status,is_sensitive,auto_approval_reason,confidence").single();
