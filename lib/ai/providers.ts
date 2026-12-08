@@ -1,0 +1,47 @@
+import "server-only";
+
+type ChatMessage = { role: "system"|"user"|"assistant"; content: string };
+function endpoint(base: string, path: string) { return base.replace(/\/$/, "") + path; }
+function configured(base?: string, key?: string) {
+  if (!base || !key) throw new Error("Provider is not configured. Add its server-side API base URL and key in Vercel.");
+  return { base: base.replace(/\/$/, ""), key };
+}
+async function jsonRequest(url: string, key: string, body: unknown) {
+  const response = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+key}, body:JSON.stringify(body), signal:AbortSignal.timeout(60000) });
+  if (!response.ok) throw new Error("AI provider returned HTTP "+response.status+".");
+  return response.json() as Promise<Record<string, any>>;
+}
+export async function chatCompletion(messages: ChatMessage[]) {
+  const c=configured(process.env.LLM_API_BASE_URL,process.env.LLM_API_KEY);
+  const model=process.env.LLM_MODEL;
+  if(!model) throw new Error("LLM_MODEL is not configured.");
+  const payload=await jsonRequest(endpoint(c.base,"/chat/completions"),c.key,{model,messages,temperature:0.4});
+  const text=payload.choices?.[0]?.message?.content;
+  if(typeof text!=="string") throw new Error("Chat completion response did not contain message content.");
+  return {text,model:payload.model??model,usage:payload.usage??null};
+}
+export async function synthesizeSpeech(text: string, voice?: string) {
+  const c=configured(process.env.TTS_API_BASE_URL,process.env.TTS_API_KEY);
+  const model=process.env.TTS_MODEL;
+  if(!model) throw new Error("TTS_MODEL is not configured.");
+  const response=await fetch(endpoint(c.base,"/audio/speech"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+c.key},body:JSON.stringify({model,input:text,voice:voice??process.env.TTS_VOICE??"alloy",response_format:"mp3"}),signal:AbortSignal.timeout(90000)});
+  if(!response.ok) throw new Error("TTS provider returned HTTP "+response.status+".");
+  const bytes=Buffer.from(await response.arrayBuffer());
+  return {audioBase64:bytes.toString("base64"),mimeType:response.headers.get("content-type")??"audio/mpeg",bytes:bytes.byteLength,model};
+}
+export async function transcribeAudio(audioBase64: string, filename: string, mimeType: string, language?: string) {
+  const c=configured(process.env.STT_API_BASE_URL,process.env.STT_API_KEY);
+  const model=process.env.STT_MODEL;
+  if(!model) throw new Error("STT_MODEL is not configured.");
+  const bytes=Buffer.from(audioBase64,"base64");
+  if(bytes.length<16 || bytes.length>20*1024*1024) throw new Error("Audio must be between 16 bytes and 20 MB.");
+  const form=new FormData();
+  form.append("model",model);
+  if(language) form.append("language",language);
+  form.append("file",new Blob([bytes],{type:mimeType||"application/octet-stream"}),filename||"audio.webm");
+  const response=await fetch(endpoint(c.base,"/audio/transcriptions"),{method:"POST",headers:{Authorization:"Bearer "+c.key},body:form,signal:AbortSignal.timeout(120000)});
+  if(!response.ok) throw new Error("STT provider returned HTTP "+response.status+".");
+  const payload=await response.json() as {text?:string;language?:string;duration?:number};
+  if(typeof payload.text!=="string") throw new Error("Transcription response did not contain text.");
+  return {text:payload.text,language:payload.language??language??null,duration:payload.duration??null,model};
+}
