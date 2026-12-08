@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 const keys = Object.keys(DEFAULT_APPROVAL_SETTINGS) as Array<keyof typeof DEFAULT_APPROVAL_SETTINGS>;
 
 async function getUser(request: Request) {
-  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return { error: "Sign in required.", status: 401 as const };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
