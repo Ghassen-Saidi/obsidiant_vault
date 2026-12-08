@@ -30,6 +30,10 @@ export default function MemoryPage(){
  const [search,setSearch]=useState("");
  const [status,setStatus]=useState("draft");
  const [type,setType]=useState("all");
+ const [uploading,setUploading]=useState(false);
+ const [captureTitle,setCaptureTitle]=useState("");
+ const [captureContent,setCaptureContent]=useState("");
+ const [capturing,setCapturing]=useState(false);
  const load=useCallback(async()=>{
   const {data}=await supabase.auth.getSession();const user=data.session?.user;
   if(!user){setUserId(null);setMemories([]);setLoading(false);return;}
@@ -40,6 +44,23 @@ export default function MemoryPage(){
  },[]);
  useEffect(()=>{void load();const {data:listener}=supabase.auth.onAuthStateChange(()=>{void load();});return()=>listener.subscription.unsubscribe();},[load]);
  const visible=useMemo(()=>memories.filter(m=>(status==="all"||m.status===status)&&(type==="all"||m.memory_type===type)&&(!search||[m.title,m.content,m.summary??"",m.tags.join(" ")].join(" ").toLowerCase().includes(search.toLowerCase()))),[memories,status,type,search]);
+ const uploadDocument=async(file:File)=>{
+  setUploading(true);setMessage("");
+  try{const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Sign in again to upload.");
+   const body=new FormData();body.append("file",file);
+   const response=await fetch("/api/ingest/document",{method:"POST",headers:{Authorization:"Bearer "+token},body});
+   const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Document upload failed.");
+   setMessage("Document uploaded and extracted. It is saved as a draft for your review.");await load();
+  }catch(error){setMessage(error instanceof Error?error.message:"Document upload failed.");}finally{setUploading(false);}
+ };
+ const captureConversation=async()=>{
+  setCapturing(true);setMessage("");
+  try{const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Sign in again to save a conversation.");
+   const response=await fetch("/api/ingest/conversation",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({title:captureTitle,content:captureContent,memoryType:"episodic",confidence:0.8})});
+   const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Conversation capture failed.");
+   setCaptureTitle("");setCaptureContent("");setMessage("Conversation memory saved as a draft for your review.");await load();
+  }catch(error){setMessage(error instanceof Error?error.message:"Conversation capture failed.");}finally{setCapturing(false);}
+ };
  const review=async(m:Memory,next:"active"|"archived")=>{
   if(!userId)return;setBusy(m.id);setMessage("");
   const {error}=await supabase.from("memory_items").update({status:next,reviewed_at:new Date().toISOString()}).eq("id",m.id).eq("user_id",userId);
