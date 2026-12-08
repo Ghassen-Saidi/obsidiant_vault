@@ -25,7 +25,7 @@ function decryptSecret(row:{encrypted_secret:string;encryption_iv:string;encrypt
  return Buffer.concat([decipher.update(Buffer.from(row.encrypted_secret,"base64")),decipher.final()]).toString("utf8");
 }
 export async function authenticateVaultRequest(request:Request){
- const token=request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+ const token=request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
  if(!token) return {error:"Sign in required.",status:401 as const};
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
  if(!url||!key)return{error:"Supabase is not configured.",status:503 as const};
@@ -60,7 +60,7 @@ export async function callProviderModels(provider:ProviderName,apiKey:string,acc
  const response=await fetch(url,{headers,signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw new Error("Provider model listing failed (HTTP "+response.status+").");
  const payload=await response.json() as any;
- if(provider==="gemini")return(payload.models??[]).filter((m:any)=>m.supportedGenerationMethods?.includes("generateContent")).map((m:any)=>({id:String(m.name).replace(/^models\\//,""),name:m.displayName??m.name,description:m.description??""}));
+ if(provider==="gemini")return(payload.models??[]).filter((m:any)=>m.supportedGenerationMethods?.includes("generateContent")).map((m:any)=>({id:String(m.name).replace(/^models\//,""),name:m.displayName??m.name,description:m.description??""}));
  if(provider==="cloudflare")return(payload.result??[]).map((m:any)=>({id:m.name,name:m.name,description:m.description??""}));
  return(payload.data??[]).map((m:any)=>({id:m.id,name:m.name??m.id,description:m.description??"",contextLength:m.context_length??null}));
 }
@@ -70,7 +70,7 @@ export async function providerRequest(provider:ProviderName,apiKey:string,model:
  else if(provider==="groq")url="https://api.groq.com/openai/v1/chat/completions";
  else if(provider==="gemini"){url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);headers={"Content-Type":"application/json"};}
  else throw new Error("This provider is not yet enabled for chat completions.");
- const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(provider==="gemini"?{contents:[{parts:[{text:String((body.messages as any[])?.map(m=>m.content).join("\\n")??"")}]}]}:{...body,model}),signal:AbortSignal.timeout(60000)});
+ const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(provider==="gemini"?{contents:[{parts:[{text:String((body.messages as any[])?.map(m=>m.content).join("\n")??"")}]}]}:{...body,model}),signal:AbortSignal.timeout(60000)});
  if(!response.ok)throw new Error("Provider request failed (HTTP "+response.status+"): "+(await response.text()).slice(0,300));
  const payload=await response.json() as any;
  if(provider==="gemini")return{text:payload.candidates?.[0]?.content?.parts?.map((p:any)=>p.text??"").join("")??"",model,usage:payload.usageMetadata??null};
