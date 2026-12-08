@@ -41,14 +41,14 @@ export async function GET(request: Request) {
   const auth = await authenticateVaultRequest(request);
   if ("error" in auth) return Response.json({error:auth.error},{status:auth.status});
   const db = auth.db, uid = auth.user.id;
-  const [owned, incoming, outgoing, grants] = await Promise.all([
+  const [owned, incoming, outgoing, grants, discoverable] = await Promise.all([
     db.from("ai_provider_credentials").select("id,provider,label,sharing_policy,is_enabled").eq("user_id",uid),
     db.from("ai_credential_share_requests").select("id,credential_id,requester_user_id,requested_capabilities,requested_models,requested_max_requests_per_day,requested_max_tokens_per_day,requested_expires_at,message,status,created_at").eq("owner_user_id",uid).eq("status","pending").order("created_at",{ascending:false}),
     db.from("ai_credential_share_requests").select("id,credential_id,owner_user_id,requested_capabilities,requested_models,status,created_at,decided_at").eq("requester_user_id",uid).order("created_at",{ascending:false}),
-    db.from("ai_credential_grants").select("id,credential_id,owner_user_id,grantee_user_id,allowed_capabilities,allowed_models,max_requests_per_day,max_tokens_per_day,expires_at,is_active,created_at,revoked_at").or("owner_user_id.eq."+uid+",grantee_user_id.eq."+uid).order("created_at",{ascending:false}),
+    db.from("ai_credential_grants").select("id,credential_id,owner_user_id,grantee_user_id,allowed_capabilities,allowed_models,max_requests_per_day,max_tokens_per_day,expires_at,is_active,created_at,revoked_at").or("owner_user_id.eq."+uid+",grantee_user_id.eq."+uid).order("created_at",{ascending:false}),\n    db.from("ai_provider_credentials").select("id,provider,label,user_id,sharing_policy").eq("is_enabled",true).eq("sharing_policy->>enabled","true"),
   ]);
-  for (const r of [owned,incoming,outgoing,grants]) if (r.error) return Response.json({error:r.error.message},{status:500});
-  return Response.json({credentials:owned.data??[],incoming:incoming.data??[],outgoing:outgoing.data??[],grants:grants.data??[]});
+  for (const r of [owned,incoming,outgoing,grants,discoverable]) if (r.error) return Response.json({error:r.error.message},{status:500});
+  return Response.json({credentials:owned.data??[],incoming:incoming.data??[],outgoing:outgoing.data??[],grants:grants.data??[],discoverable:(discoverable.data??[]).filter((c:any)=>c.user_id!==uid).map((c:any)=>({id:c.id,provider:c.provider,label:c.label,owner_user_id:c.user_id,approval_mode:c.sharing_policy?.approval_mode??"manual"}))});
 }
 
 export async function POST(request: Request) {
