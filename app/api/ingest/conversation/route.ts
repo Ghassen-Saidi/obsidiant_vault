@@ -31,7 +31,6 @@ export async function POST(request: Request) {
     const memory = await ingestMemoryText(db, auth.user.id, {
       title: body.title, content: body.content, memoryType: body.memoryType ?? "episodic",
       sourceType: "conversation", sourceRef: body.conversationRef?.slice(0, 2000),
-      confidence: Math.min(1, Math.max(0, body.confidence ?? 0.8)),
       isSensitive: body.isSensitive === true, tags: body.tags ?? ["conversation-capture"],
     });
     const config = embeddingConfig();
