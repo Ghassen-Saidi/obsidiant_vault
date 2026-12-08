@@ -1,0 +1,124 @@
+import { createMcpHandler, withMcpAuth } from "mcp-handler";
+import { z } from "zod";
+import { embeddingConfig, createEmbedding } from "@/lib/ai/embeddings";
+import { embedMemoryChunks, ingestMemoryText } from "@/lib/ai/memory";
+import { getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+type Context = { http?: { authInfo?: { extra?: Record<string, unknown> } } };
+function identity(context: Context): AgentIdentity {
+  const value = context.http?.authInfo?.extra?.agentIdentity;
+  if (!value || typeof value !== "object") throw new Error("Authorized vault agent required.");
+  return value as AgentIdentity;
+}
+function result(value: unknown) { return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] }; }
+const authMeta = { _meta: { securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile"] }] } };
+
+const handler = createMcpHandler(server => {
+  const register = (name: string, config: any, fn: (args: any, ctx: any) => Promise<any>) =>
+    server.registerTool(name, config, async (args: any, ctx: any) => {
+      if (!ctx.http?.authInfo?.extra?.agentIdentity) return { isError: true, content: [{ type: "text" as const, text: "Authorized vault agent required." }] };
+      return fn(args, ctx);
+    });
+
+  register("ai_provider_status", {
+    title: "Check AI provider configuration",
+    description: "Report which model integrations are configured without revealing API keys.",
+    ...authMeta, inputSchema: z.object({}),
+  }, async (_args, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:read");
+    const e = embeddingConfig();
+    return result({
+      embeddings: { provider: e.provider, model: e.model, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY) },
+      reasoning: { provider: process.env.LLM_PROVIDER ?? "not-selected", model: process.env.LLM_MODEL ?? null, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY) },
+      speechToText: { provider: process.env.STT_PROVIDER ?? "not-selected", configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY) },
+      textToSpeech: { provider: process.env.TTS_PROVIDER ?? "not-selected", configured: Boolean(process.env.TTS_API_BASE_URL && process.env.TTS_API_KEY) },
+      secretsReturned: false,
+    });
+  });
+
+  register("embedding_pipeline_test", {
+    title: "Test embedding pipeline",
+    description: "Validate provider connectivity and vector dimensions. Use EMBEDDING_PROVIDER=mock only for deterministic test runs; mock vectors must never be treated as production semantic embeddings.",
+    ...authMeta, inputSchema: z.object({ text: z.string().min(1).max(4000) }),
+  }, async ({ text }, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:read");
+    const e = await createEmbedding(text);
+    await recordAgentActivity(user.user_id, user.id, "embedding_pipeline_test", "ai", undefined, { provider: e.provider, model: e.model, dimensions: e.vector.length });
+    return result({ success: true, provider: e.provider, model: e.model, dimensions: e.vector.length, finiteValues: e.vector.every(Number.isFinite), testOnly: e.provider === "mock" });
+  });
+
+  register("memory_ingest_text", {
+    title: "Ingest text into long-term memory",
+    description: "Create a draft memory and synchronized chunks from extracted text. The owner must approve it in /memory before it becomes retrievable.",
+    ...authMeta,
+    inputSchema: z.object({
+      title: z.string().min(1).max(240), content: z.string().min(1).max(100000),
+      memoryType: z.enum(["personal","knowledge","project","episodic","operational"]).default("knowledge"),
+      sourceType: z.enum(["manual","note","conversation","document","agent","system"]).default("document"),
+      sourceRef: z.string().max(2000).optional(), tags: z.array(z.string().max(60)).max(40).default([]),
+      embedNow: z.boolean().default(false),
+    }),
+  }, async (args, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:write");
+    const db = getAgentDataClient(user);
+    const memory = await ingestMemoryText(db, user.user_id, args);
+    const embedding = args.embedNow ? await embedMemoryChunks(db, user.user_id, memory.id) : { configured: embeddingConfig().configured, embedded: 0, reason: "Embedding deferred." };
+    await recordAgentActivity(user.user_id, user.id, "memory_ingest_text", "memory", memory.id, { chars: args.content.length });
+    return result({ created: true, memory, embedding });
+  });
+
+  register("memory_embed_pending", {
+    title: "Embed pending memory chunks",
+    description: "Generate and persist vectors for unembedded chunks using the configured embedding provider.",
+    ...authMeta, inputSchema: z.object({ memoryId: z.string().uuid().optional(), batchSize: z.number().int().min(1).max(50).default(12) }),
+  }, async ({ memoryId, batchSize }, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:write");
+    const outcome = await embedMemoryChunks(getAgentDataClient(user), user.user_id, memoryId, batchSize);
+    await recordAgentActivity(user.user_id, user.id, "memory_embed_pending", "memory", memoryId, outcome);
+    return result(outcome);
+  });
+
+  register("memory_semantic_search", {
+    title: "Semantic memory search",
+    description: "Search active approved memories by vector similarity. Requires a configured embedding provider and matching stored model version.",
+    ...authMeta,
+    inputSchema: z.object({ query: z.string().min(1).max(4000), memoryType: z.enum(["personal","knowledge","project","episodic","operational"]).optional(), limit: z.number().int().min(1).max(50).default(10), minSimilarity: z.number().min(-1).max(1).default(0.2) }),
+  }, async ({ query, memoryType, limit, minSimilarity }, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:read");
+    const embedding = await createEmbedding(query);
+    if (embedding.provider === "mock") throw new Error("Mock vectors are test-only and cannot be used for production memory retrieval.");
+    const { data, error } = await getAgentDataClient(user).rpc("search_memory_semantic", {
+      p_user_id: user.user_id, p_query_embedding: "[" + embedding.vector.join(",") + "]",
+      p_embedding_model: embedding.model, p_memory_type: memoryType ?? null, p_limit: limit, p_min_similarity: minSimilarity,
+    });
+    if (error) throw new Error(error.message);
+    await recordAgentActivity(user.user_id, user.id, "memory_semantic_search", "memory", undefined, { resultCount: data?.length ?? 0 });
+    return result({ count: data?.length ?? 0, memories: data ?? [], model: embedding.model });
+  });
+}, { serverInfo: { name: "obsidiant-vault-ai", version: "0.1.0" } });
+
+const authHandler = withMcpAuth(handler, async (_request, token) => {
+  try {
+    const user = await verifyAgentToken(token);
+    if (!user) return undefined;
+    return { token: token!, clientId: user.client_id || user.id || user.name, scopes: user.scopes, extra: { userId: user.user_id, agentIdentity: user } };
+  } catch { return undefined; }
+}, { required: false, resourceMetadataPath: "/.well-known/oauth-protected-resource" });
+
+async function withCors(request: Request) {
+  const response = await authHandler(request);
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", "*");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID");
+  headers.set("Access-Control-Expose-Headers", "WWW-Authenticate, MCP-Session-Id");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+export const GET = withCors;
+export const POST = withCors;
+export const DELETE = withCors;
+export async function OPTIONS() {
+  return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID" } });
+}
