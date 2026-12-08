@@ -1,6 +1,7 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { embeddingConfig, createEmbedding } from "@/lib/ai/embeddings";
+import { chatCompletion, synthesizeSpeech, transcribeAudio } from "@/lib/ai/providers";
 import { embedMemoryChunks, ingestMemoryText } from "@/lib/ai/memory";
 import { getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
 
@@ -22,6 +23,42 @@ const handler = createMcpHandler(server => {
       return fn(args, ctx);
     });
 
+  register("assistant_chat", {
+    title: "Chat with configured reasoning model",
+    description: "Send conversation messages to the configured OpenAI-compatible reasoning provider. Requires LLM_API_BASE_URL, LLM_API_KEY and LLM_MODEL.",
+    ...authMeta,
+    inputSchema: z.object({ messages: z.array(z.object({ role: z.enum(["system","user","assistant"]), content: z.string().min(1).max(20000) })).min(1).max(30) }),
+  }, async ({ messages }, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:read");
+    const answer = await chatCompletion(messages);
+    await recordAgentActivity(user.user_id, user.id, "assistant_chat", "ai", undefined, { model: answer.model });
+    return result(answer);
+  });
+
+  register("assistant_transcribe_audio", {
+    title: "Transcribe audio",
+    description: "Transcribe a base64 audio recording using the configured OpenAI-compatible speech-to-text endpoint.",
+    ...authMeta,
+    inputSchema: z.object({ audioBase64: z.string().min(16).max(28_000_000), filename: z.string().max(200).default("recording.webm"), mimeType: z.string().max(100).default("audio/webm"), language: z.string().max(20).optional() }),
+  }, async (args, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:read");
+    const transcript = await transcribeAudio(args.audioBase64, args.filename, args.mimeType, args.language);
+    await recordAgentActivity(user.user_id, user.id, "assistant_transcribe_audio", "ai", undefined, { model: transcript.model, chars: transcript.text.length });
+    return result(transcript);
+  });
+
+  register("assistant_synthesize_speech", {
+    title: "Generate speech",
+    description: "Generate audio from text using the configured OpenAI-compatible text-to-speech endpoint.",
+    ...authMeta,
+    inputSchema: z.object({ text: z.string().min(1).max(12000), voice: z.string().max(80).optional() }),
+  }, async ({ text, voice }, ctx) => {
+    const user = identity(ctx); requireAgentScope(user, "vault:read");
+    const audio = await synthesizeSpeech(text, voice);
+    await recordAgentActivity(user.user_id, user.id, "assistant_synthesize_speech", "ai", undefined, { model: audio.model, bytes: audio.bytes });
+    return result(audio);
+  });
+
   register("ai_provider_status", {
     title: "Check AI provider configuration",
     description: "Report which model integrations are configured without revealing API keys.",
@@ -31,9 +68,9 @@ const handler = createMcpHandler(server => {
     const e = embeddingConfig();
     return result({
       embeddings: { provider: e.provider, model: e.model, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY) },
-      reasoning: { provider: process.env.LLM_PROVIDER ?? "not-selected", model: process.env.LLM_MODEL ?? null, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY) },
-      speechToText: { provider: process.env.STT_PROVIDER ?? "not-selected", configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY) },
-      textToSpeech: { provider: process.env.TTS_PROVIDER ?? "not-selected", configured: Boolean(process.env.TTS_API_BASE_URL && process.env.TTS_API_KEY) },
+      reasoning: { provider: process.env.LLM_PROVIDER ?? "openai-compatible", model: process.env.LLM_MODEL ?? null, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL) },
+      speechToText: { provider: process.env.STT_PROVIDER ?? "openai-compatible", model: process.env.STT_MODEL ?? null, configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY && process.env.STT_MODEL) },
+      textToSpeech: { provider: process.env.TTS_PROVIDER ?? "openai-compatible", model: process.env.TTS_MODEL ?? null, configured: Boolean(process.env.TTS_API_BASE_URL && process.env.TTS_API_KEY && process.env.TTS_MODEL) },
       secretsReturned: false,
     });
   });
