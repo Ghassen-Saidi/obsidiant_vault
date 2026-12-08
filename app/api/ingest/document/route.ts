@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     try {
       const memory = await ingestMemoryText(db, auth.user.id, {
         title: file.name.slice(0, 240), content: text, memoryType: "knowledge",
-        sourceType: "document", sourceRef: objectPath, confidence: 0.8,
+        sourceType: "document", sourceRef: objectPath,
         tags: ["uploaded-document", filename.split(".").pop() || "file"],
       });
       const config = embeddingConfig();
