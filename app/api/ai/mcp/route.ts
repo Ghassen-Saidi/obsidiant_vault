@@ -147,15 +147,32 @@ const handler = createMcpHandler(server => {
     inputSchema: z.object({ query: z.string().min(1).max(4000), memoryType: z.enum(["personal","knowledge","project","episodic","operational"]).optional(), limit: z.number().int().min(1).max(50).default(10), minSimilarity: z.number().min(-1).max(1).default(0.2) }),
   }, async ({ query, memoryType, limit, minSimilarity }, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
-    const embedding = await createEmbedding(query);
-    if (embedding.provider === "mock") throw new Error("Mock vectors are test-only and cannot be used for production memory retrieval.");
-    const { data, error } = await getAgentDataClient(user).rpc("search_memory_semantic", {
-      p_user_id: user.user_id, p_query_embedding: "[" + embedding.vector.join(",") + "]",
-      p_embedding_model: embedding.model, p_memory_type: memoryType ?? null, p_limit: limit, p_min_similarity: minSimilarity,
-    });
-    if (error) throw new Error(error.message);
-    await recordAgentActivity(user.user_id, user.id, "memory_semantic_search", "memory", undefined, { resultCount: data?.length ?? 0 });
-    return result({ count: data?.length ?? 0, memories: data ?? [], model: embedding.model });
+    const config = embeddingConfig();
+    if (!config.configured || config.provider === "mock") throw new Error("A real embedding provider must be configured for semantic retrieval.");
+    const db = getAgentDataClient(user);
+    const merged = new Map<string, any>();
+    const attempted: string[] = [];
+    for (const model of config.models) {
+      try {
+        const embedding = await createEmbedding(query, model);
+        if (embedding.provider === "mock") throw new Error("Mock vectors cannot be used for retrieval.");
+        attempted.push(embedding.model);
+        const { data, error } = await db.rpc("search_memory_semantic", {
+          p_user_id: user.user_id, p_query_embedding: "[" + embedding.vector.join(",") + "]",
+          p_embedding_model: embedding.model, p_memory_type: memoryType ?? null, p_limit: limit, p_min_similarity: minSimilarity,
+        });
+        if (error) throw new Error(error.message);
+        for (const item of data ?? []) {
+          const current = merged.get(item.id);
+          if (!current || Number(item.similarity) > Number(current.similarity)) merged.set(item.id, item);
+        }
+      } catch (error) {
+        if (config.models.length === 1) throw error;
+      }
+    }
+    const memories = [...merged.values()].sort((a,b) => Number(b.similarity)-Number(a.similarity)).slice(0,limit);
+    await recordAgentActivity(user.user_id, user.id, "memory_semantic_search", "memory", undefined, { resultCount: memories.length, models: attempted });
+    return result({ count: memories.length, memories, modelsSearched: attempted });
   });
 }, { serverInfo: { name: "obsidiant-vault-ai", version: "0.1.0" } });
 
