@@ -123,7 +123,7 @@ const handler = createMcpHandler(server => {
   }, async (args, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:write");
     const db = getAgentDataClient(user);
-    const memory = await ingestMemoryText(db, user.user_id, args);
+    const memory = await ingestMemoryText(db, user.user_id, { ...args, sourceType: "agent" });
     const embedding = args.embedNow ? await embedMemoryChunks(db, user.user_id, memory.id) : { configured: embeddingConfig().configured, embedded: 0, reason: "Embedding deferred." };
     await recordAgentActivity(user.user_id, user.id, "memory_ingest_text", "memory", memory.id, { chars: args.content.length });
     return result({ created: true, memory, embedding });
