@@ -90,7 +90,7 @@ const handler = createMcpHandler(server => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
     const e = embeddingConfig();
     return result({
-      embeddings: { provider: e.provider, model: e.model, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY) },
+      embeddings: { provider: e.provider, model: e.model, models: e.models, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY), selection: "ordered automatic fallback" },
       reasoning: { provider: process.env.LLM_PROVIDER ?? "openai-compatible", model: process.env.LLM_MODEL ?? null, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL) },
       speechToText: { provider: process.env.STT_PROVIDER ?? "openai-compatible", model: process.env.STT_MODEL ?? null, configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY && process.env.STT_MODEL) },
       textToSpeech: { provider: process.env.TTS_PROVIDER ?? "openai-compatible", model: process.env.TTS_MODEL ?? null, configured: Boolean(process.env.TTS_API_BASE_URL && process.env.TTS_API_KEY && process.env.TTS_MODEL) },
