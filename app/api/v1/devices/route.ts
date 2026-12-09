@@ -78,22 +78,16 @@ export async function POST(request: NextRequest) {
     const parsedBody = registrationSchema.safeParse(await request.json().catch(() => null));
     if (!parsedBody.success) return platformJson({ error: { code: "invalid_request", message: "The device registration payload is invalid.", issues: parsedBody.error.issues } }, 400);
     const body = parsedBody.data;
-    const { data: existingDevice, error: lookupError } = await supabase.from("user_devices")
-      .select("id,revoked_at").eq("user_id", user.id).eq("device_id", body.deviceId).maybeSingle();
-    if (lookupError) throw lookupError;
-    if (existingDevice?.revoked_at) return platformJson({ error: { code: "device_revoked", message: "This device was revoked. Register a new device installation instead." } }, 409);
-
-    const { data: device, error } = await supabase.from("user_devices").upsert({
-      user_id: user.id,
-      device_id: body.deviceId,
-      client_type: body.clientType,
-      display_name: body.displayName,
-      app_version: body.appVersion || null,
-      platform_version: body.platformVersion || null,
-      last_seen_at: new Date().toISOString(),
-    }, { onConflict: "user_id,device_id" }).select("id,device_id,client_type,display_name,app_version,platform_version,last_seen_at,revoked_at").single();
-    if (error) throw error;
-    if (device.revoked_at) return platformJson({ error: { code: "device_revoked", message: "This device was revoked. Register a new device installation instead." } }, 409);
+    const { data: registeredRows, error: registrationError } = await supabase.rpc("register_platform_device", {
+      p_device_id: body.deviceId,
+      p_client_type: body.clientType,
+      p_display_name: body.displayName,
+      p_app_version: body.appVersion || null,
+      p_platform_version: body.platformVersion || null,
+    });
+    if (registrationError) throw registrationError;
+    const device = Array.isArray(registeredRows) ? registeredRows[0] : null;
+    if (!device) return platformJson({ error: { code: "device_revoked", message: "This device was revoked. Register a new device installation instead." } }, 409);
 
     const { error: capabilityError } = await supabase.rpc("sync_device_capabilities", { p_device_row_id: device.id, p_capabilities: body.capabilities });
     if (capabilityError) throw capabilityError;
