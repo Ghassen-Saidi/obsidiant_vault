@@ -20,7 +20,9 @@
     "mcp-handler": "2.5.0",
     "@modelcontextprotocol/server": "2.4.0",
     "zod": "4.6.7",
-    "jose": "6.3.0"
+    "jose": "6.3.0",
+    "mammoth": "1.10.0",
+    "pdf-parse": "1.1.1"
   },
   "devDependencies": {
     "@types/node": "22.19.1",
@@ -28,7 +30,8 @@
     "@types/react-dom": "19.2.2",
     "eslint": "9.39.1",
     "eslint-config-next": "16.5.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@types/pdf-parse": "1.1.4"
   },
   "engines": {
     "node": "22.x"
