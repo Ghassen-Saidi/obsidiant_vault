@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const { user, supabase } = await requirePlatformUser(request);
     const parsedParams = paramsSchema.safeParse(await context.params);
-    const parsedBody = updateSchema.safeParse(await request.json());
+    const parsedBody = updateSchema.safeParse(await request.json().catch(() => null));
     if (!parsedParams.success || !parsedBody.success) return platformJson({ error: { code: "invalid_request", message: "Invalid device update." } }, 400);
     const patch: Record<string, string> = {};
     if (parsedBody.data.displayName !== undefined) patch.display_name = parsedBody.data.displayName;
