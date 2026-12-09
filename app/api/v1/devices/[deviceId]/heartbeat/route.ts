@@ -1,19 +1,14 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getRequestId, handlePlatformError, platformJson, requirePlatformUser } from "@/lib/platform-api";
+import { platformCapabilityKeys } from "@/lib/platform-capabilities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const capabilityKeys = [
-  "camera.capture", "files.read_selected", "desktop.app_control",
-  "os.notification", "audio.record", "audio.playback",
-  "vault.read", "vault.write", "jarvis.chat", "jarvis.voice",
-  "memory.manage", "providers.manage", "tools.manage", "tasks.manage",
-] as const;
 const heartbeatSchema = z.object({
   capabilities: z.array(z.object({
-    key: z.enum(capabilityKeys),
+    key: z.enum(platformCapabilityKeys),
     available: z.boolean(),
     schemaVersion: z.string().max(40).optional(),
   })).max(40).default([]),
@@ -27,7 +22,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { user, supabase } = await requirePlatformUser(request);
     const params = await context.params;
     const deviceId = z.string().uuid().safeParse(params.deviceId);
-    const body = heartbeatSchema.safeParse(await request.json());
+    const body = heartbeatSchema.safeParse(await request.json().catch(() => null));
     if (!deviceId.success || !body.success) return platformJson({ error: { code: "invalid_request", message: "Invalid heartbeat payload." } }, 400);
 
     const now = new Date().toISOString();
