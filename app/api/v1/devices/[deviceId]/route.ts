@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       id: data.id, deviceId: data.device_id, clientType: data.client_type, displayName: data.display_name,
       appVersion: data.app_version, platformVersion: data.platform_version, lastSeenAt: data.last_seen_at,
       revoked: Boolean(data.revoked_at),
-      capabilities: (data.device_capabilities || []).map((item: { capability_key: string; is_available: boolean; schema_version: string | null }) => ({ key: item.capability_key, available: item.is_available && new Date(item.last_seen_at).getTime() >= availabilityCutoff, schemaVersion: item.schema_version })),
+      capabilities: (data.device_capabilities || []).map((item: { capability_key: string; is_available: boolean; schema_version: string | null; last_seen_at: string }) => ({ key: item.capability_key, available: item.is_available && new Date(item.last_seen_at).getTime() >= availabilityCutoff, schemaVersion: item.schema_version })),
     });
   } catch (error) { return handlePlatformError(error, requestId); }
 }
