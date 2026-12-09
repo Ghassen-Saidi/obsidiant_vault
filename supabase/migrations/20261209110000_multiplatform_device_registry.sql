@@ -24,7 +24,7 @@ create index if not exists user_devices_owner_last_seen_idx
   where revoked_at is null;
 
 alter table public.user_devices enable row level security;
-revoke all on public.user_devices from anon;
+revoke all on public.user_devices from public, anon, authenticated;
 grant select, insert, update on public.user_devices to authenticated;
 
 drop policy if exists "Users manage their own devices" on public.user_devices;
@@ -71,7 +71,7 @@ create index if not exists device_capabilities_owner_device_idx
   on public.device_capabilities (user_id, device_row_id);
 
 alter table public.device_capabilities enable row level security;
-revoke all on public.device_capabilities from anon;
+revoke all on public.device_capabilities from public, anon, authenticated;
 grant select, insert, update, delete on public.device_capabilities to authenticated;
 
 drop policy if exists "Users manage capabilities for their own devices" on public.device_capabilities;
