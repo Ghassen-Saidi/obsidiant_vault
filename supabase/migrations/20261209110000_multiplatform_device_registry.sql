@@ -153,8 +153,19 @@ begin
     capability_key := item ->> 'key';
     available := (item ->> 'available')::boolean;
     schema_version := nullif(item ->> 'schemaVersion', '');
-    if capability_key is null or capability_key = any(capability_keys) then
-      raise exception 'Capability keys must be present and unique' using errcode = '22023';
+    if jsonb_typeof(item) <> 'object'
+      or capability_key is null
+      or capability_key = any(capability_keys)
+      or capability_key <> all(array[
+        'camera.capture', 'files.read_selected', 'desktop.app_control',
+        'os.notification', 'audio.record', 'audio.playback',
+        'vault.read', 'vault.write', 'jarvis.chat', 'jarvis.voice',
+        'memory.manage', 'providers.manage', 'tools.manage', 'tasks.manage'
+      ])
+      or jsonb_typeof(item -> 'available') <> 'boolean'
+      or (item ? 'schemaVersion' and char_length(coalesce(item ->> 'schemaVersion', '')) > 40)
+    then
+      raise exception 'Capability report is invalid or not allow-listed' using errcode = '22023';
     end if;
     capability_keys := array_append(capability_keys, capability_key);
 
@@ -181,3 +192,48 @@ $$;
 
 revoke all on function public.sync_device_capabilities(uuid, jsonb) from public, anon;
 grant execute on function public.sync_device_capabilities(uuid, jsonb) to authenticated;
+
+
+-- Register or refresh a client without ever clearing a prior revocation.
+create or replace function public.register_platform_device(
+  p_device_id uuid,
+  p_client_type text,
+  p_display_name text,
+  p_app_version text default null,
+  p_platform_version text default null
+)
+returns setof public.user_devices
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_client_type not in ('web', 'android', 'desktop')
+    or char_length(trim(coalesce(p_display_name, ''))) not between 1 and 100
+    or char_length(coalesce(p_app_version, '')) > 40
+    or char_length(coalesce(p_platform_version, '')) > 80
+  then
+    raise exception 'Device registration payload is invalid' using errcode = '22023';
+  end if;
+
+  return query
+    insert into public.user_devices (
+      user_id, device_id, client_type, display_name, app_version, platform_version, last_seen_at
+    ) values (
+      auth.uid(), p_device_id, p_client_type, trim(p_display_name), p_app_version, p_platform_version, now()
+    )
+    on conflict (user_id, device_id) do update set
+      client_type = excluded.client_type,
+      display_name = excluded.display_name,
+      app_version = excluded.app_version,
+      platform_version = excluded.platform_version,
+      last_seen_at = now()
+    where public.user_devices.revoked_at is null
+    returning *;
+end;
+$$;
+
+revoke all on function public.register_platform_device(uuid, text, text, text, text) from public, anon;
+grant execute on function public.register_platform_device(uuid, text, text, text, text) to authenticated;
