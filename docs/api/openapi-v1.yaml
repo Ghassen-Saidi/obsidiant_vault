@@ -137,7 +137,7 @@ paths:
     post:
       tags: [Devices]
       operationId: heartbeatDevice
-      summary: Refresh device presence and capability availability
+      summary: Refresh device presence and replace the complete capability availability snapshot\n      description: Omitted capabilities are removed. An empty array clears all reported device capabilities.
       requestBody:
         required: true
         content:
