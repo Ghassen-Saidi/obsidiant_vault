@@ -124,9 +124,9 @@ set search_path = ''
 as $$
 declare
   item jsonb;
-  capability_key text;
-  available boolean;
-  schema_version text;
+  v_capability_key text;
+  v_available boolean;
+  v_schema_version text;
   capability_keys text[] := array[]::text[];
   affected_count integer;
 begin
@@ -150,13 +150,13 @@ begin
 
   for item in select value from jsonb_array_elements(p_capabilities)
   loop
-    capability_key := item ->> 'key';
-    available := case when jsonb_typeof(item -> 'available') = 'boolean' then (item ->> 'available')::boolean else null end;
-    schema_version := nullif(item ->> 'schemaVersion', '');
+    v_capability_key := item ->> 'key';
+    v_available := case when jsonb_typeof(item -> 'available') = 'boolean' then (item ->> 'available')::boolean else null end;
+    v_schema_version := nullif(item ->> 'schemaVersion', '');
     if jsonb_typeof(item) <> 'object'
-      or capability_key is null
-      or capability_key = any(capability_keys)
-      or capability_key <> all(array[
+      or v_capability_key is null
+      or v_capability_key = any(capability_keys)
+      or v_capability_key <> all(array[
         'camera.capture', 'files.read_selected', 'desktop.app_control',
         'os.notification', 'audio.record', 'audio.playback',
         'vault.read', 'vault.write', 'jarvis.chat', 'jarvis.voice',
@@ -167,12 +167,12 @@ begin
     then
       raise exception 'Capability report is invalid or not allow-listed' using errcode = '22023';
     end if;
-    capability_keys := array_append(capability_keys, capability_key);
+    capability_keys := array_append(capability_keys, v_capability_key);
 
     insert into public.device_capabilities (
       user_id, device_row_id, capability_key, is_available, schema_version, last_seen_at
     ) values (
-      auth.uid(), p_device_row_id, capability_key, available, schema_version, now()
+      auth.uid(), p_device_row_id, v_capability_key, v_available, v_schema_version, now()
     )
     on conflict (device_row_id, capability_key) do update set
       is_available = excluded.is_available,
