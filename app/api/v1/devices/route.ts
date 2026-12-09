@@ -25,6 +25,23 @@ const registrationSchema = z.object({
   capabilities: z.array(capabilitySchema).max(40).default([]),
 });
 
+type DeviceCapabilityRow = {
+  capability_key: string;
+  is_available: boolean;
+  schema_version: string | null;
+};
+type DeviceRow = {
+  id: string;
+  device_id: string;
+  client_type: "web" | "android" | "desktop";
+  display_name: string;
+  app_version: string | null;
+  platform_version: string | null;
+  last_seen_at: string;
+  revoked_at: string | null;
+  device_capabilities: DeviceCapabilityRow[] | null;
+};
+
 export async function GET(request: NextRequest) {
   const requestId = getRequestId(request);
   try {
@@ -36,7 +53,7 @@ export async function GET(request: NextRequest) {
       .is("revoked_at", null)
       .order("last_seen_at", { ascending: false });
     if (error) throw error;
-    return platformJson({ items: (data || []).map((device) => ({
+    return platformJson({ items: ((data || []) as DeviceRow[]).map((device) => ({
       id: device.id,
       deviceId: device.device_id,
       clientType: device.client_type,
@@ -45,7 +62,7 @@ export async function GET(request: NextRequest) {
       platformVersion: device.platform_version,
       lastSeenAt: device.last_seen_at,
       revoked: Boolean(device.revoked_at),
-      capabilities: (device.device_capabilities || []).map((capability: { capability_key: string; is_available: boolean; schema_version: string | null }) => ({
+      capabilities: (device.device_capabilities || []).map((capability) => ({
         key: capability.capability_key, available: capability.is_available, schemaVersion: capability.schema_version,
       })),
     })) });
