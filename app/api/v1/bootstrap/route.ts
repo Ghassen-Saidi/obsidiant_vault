@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getRequestId, handlePlatformError, platformJson, requirePlatformUser } from "@/lib/platform-api";
+import { platformCapabilities } from "@/lib/platform-capabilities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +20,8 @@ export async function GET(request: NextRequest) {
       apiVersion: "1.0.0",
       activeDevices: activeDevices || 0,
       pendingApprovals: pendingApprovals || 0,
+      capabilities: platformCapabilities,
       capabilitiesUrl: "/api/v1/capabilities",
-      syncUrl: "/api/v1/sync",
     });
   } catch (error) {
     return handlePlatformError(error, requestId);
