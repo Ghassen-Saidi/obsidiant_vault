@@ -5,7 +5,10 @@ import type { NextRequest } from "next/server";
 
 export type PlatformContext = {
   user: User;
-  supabase: ReturnType<typeof createClient>;
+  // Platform tables are introduced by the additive migration in this branch.
+  // The repository's generated Database type predates them, so keep this
+  // boundary untyped until generated types are refreshed after migration.
+  supabase: any;
 };
 
 export function platformJson(data: unknown, status = 200) {
@@ -51,7 +54,6 @@ export function handlePlatformError(error: unknown, requestId?: string) {
   if (error instanceof PlatformAuthError) {
     return platformError(error.status === 401 ? "unauthorized" : "forbidden", error.message, error.status, requestId);
   }
-  // Do not leak database/provider messages or stack traces to clients.
   return platformError("internal_error", "The platform request could not be completed.", 500, requestId);
 }
 
