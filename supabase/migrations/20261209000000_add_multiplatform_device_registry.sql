@@ -25,7 +25,7 @@ revoke all on public.user_devices from anon, authenticated;
 grant select on public.user_devices to authenticated;
 grant insert (user_id, device_id, client_type, display_name, app_version, platform_version, last_seen_at, revoked_at)
   on public.user_devices to authenticated;
-grant update (display_name, app_version, platform_version, last_seen_at, revoked_at)
+grant update (device_id, client_type, display_name, app_version, platform_version, last_seen_at, revoked_at)
   on public.user_devices to authenticated;
 
 drop policy if exists "Users read their own devices" on public.user_devices;
