@@ -154,7 +154,7 @@ export default function Home() {
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault(); setAuthBusy(true); setAuthMessage("");
-    const redirectUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+    const redirectUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://obsidiant-vault.vercel.app";
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectUrl } });
     setAuthBusy(false);
     setAuthMessage(error ? error.message : "Magic link sent. Check your inbox to sign in.");
