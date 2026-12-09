@@ -210,7 +210,9 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if p_device_id is null\n    or p_client_type is null\n    or p_client_type not in ('web', 'android', 'desktop')
+  if p_device_id is null
+    or p_client_type is null
+    or p_client_type not in ('web', 'android', 'desktop')
     or char_length(trim(coalesce(p_display_name, ''))) not between 1 and 100
     or char_length(coalesce(p_app_version, '')) > 40
     or char_length(coalesce(p_platform_version, '')) > 80
