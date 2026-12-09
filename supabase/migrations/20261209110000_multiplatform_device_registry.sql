@@ -101,6 +101,28 @@ begin
 end;
 $$;
 
+-- Revocation is terminal for a device installation. Owners may revoke but cannot
+-- reactivate a previously revoked installation by updating the row directly.
+create or replace function public.prevent_device_reactivation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if old.revoked_at is not null and new.revoked_at is null then
+    raise exception 'A revoked device installation cannot be reactivated' using errcode = '42501';
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.prevent_device_reactivation() from public, anon, authenticated;
+
+drop trigger if exists user_devices_prevent_reactivation on public.user_devices;
+create trigger user_devices_prevent_reactivation
+  before update on public.user_devices
+  for each row execute function public.prevent_device_reactivation();
+
 drop trigger if exists user_devices_set_updated_at on public.user_devices;
 create trigger user_devices_set_updated_at
   before update on public.user_devices
