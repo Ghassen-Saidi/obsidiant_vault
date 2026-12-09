@@ -1,0 +1,540 @@
+openapi: 3.1.0
+info:
+  title: Jarvis + Obsidian't Vault Platform API
+  version: 1.0.0
+  description: |
+    Shared API contract for the web, Android and desktop clients. All clients
+    access the same user-owned platform capabilities. Device-local execution is
+    represented as a task and may require a registered device to be online.
+servers:
+  - url: https://obsidiant-vault.vercel.app/api/v1
+security:
+  - supabaseBearer: []
+tags:
+  - name: Platform
+  - name: Devices
+  - name: Capabilities
+  - name: Sync
+  - name: Conversations
+  - name: Runs
+  - name: Tasks
+paths:
+  /bootstrap:
+    get:
+      tags: [Platform]
+      operationId: getBootstrap
+      summary: Load the authenticated user's platform bootstrap state
+      responses:
+        '200':
+          description: Platform state shared by all clients
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bootstrap'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /capabilities:
+    get:
+      tags: [Capabilities]
+      operationId: listCapabilities
+      summary: List the canonical platform capability catalogue and availability
+      responses:
+        '200':
+          description: Capability catalogue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Capability'
+  /devices:
+    get:
+      tags: [Devices]
+      operationId: listDevices
+      summary: List the user's registered clients and device agents
+      responses:
+        '200':
+          description: Registered devices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Device'
+    post:
+      tags: [Devices]
+      operationId: registerDevice
+      summary: Register or refresh a first-party client device
+      description: Device IDs are identifiers, not credentials. Server validates client type and allow-listed capabilities.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRegistration'
+      responses:
+        '201':
+          description: Registered device
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /devices/{deviceId}:
+    parameters:
+      - $ref: '#/components/parameters/DeviceId'
+    get:
+      tags: [Devices]
+      operationId: getDevice
+      summary: Get a registered device
+      responses:
+        '200':
+          description: Device
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Devices]
+      operationId: updateDevice
+      summary: Update display metadata and reported availability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceUpdate'
+      responses:
+        '200':
+          description: Updated device
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+    delete:
+      tags: [Devices]
+      operationId: revokeDevice
+      summary: Revoke one device without signing the user out of other clients
+      responses:
+        '204':
+          description: Device revoked
+  /devices/{deviceId}/heartbeat:
+    parameters:
+      - $ref: '#/components/parameters/DeviceId'
+    post:
+      tags: [Devices]
+      operationId: heartbeatDevice
+      summary: Refresh device presence and replace the complete capability availability snapshot\n      description: Omitted capabilities are removed. An empty array clears all reported device capabilities.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                capabilities:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CapabilityReport'
+      responses:
+        '200':
+          description: Heartbeat accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [acceptedAt]
+                properties:
+                  acceptedAt:
+                    type: string
+                    format: date-time
+  /sync:
+    get:
+      tags: [Sync]
+      operationId: getSyncChanges
+      summary: Retrieve authoritative cross-client changes after a cursor
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
+      responses:
+        '200':
+          description: Ordered change page and next cursor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor, hasMore]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  nextCursor:
+                    type: string
+                    nullable: true
+                  hasMore:
+                    type: boolean
+  /conversations:
+    get:
+      tags: [Conversations]
+      operationId: listConversations
+      summary: List shared conversations
+      responses:
+        '200':
+          description: Conversation list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+    post:
+      tags: [Conversations]
+      operationId: createConversation
+      summary: Create a shared conversation
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+      responses:
+        '201':
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+  /runs:
+    post:
+      tags: [Runs]
+      operationId: startJarvisRun
+      summary: Start a Jarvis run using the user's configured providers, memory and authorized tools
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input]
+              properties:
+                conversationId:
+                  type: string
+                  format: uuid
+                input:
+                  type: string
+                  minLength: 1
+                  maxLength: 50000
+                attachmentIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                targetDeviceId:
+                  type: string
+                  format: uuid
+                  description: Optional device target for local-only operations.
+      responses:
+        '202':
+          description: Run accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+  /runs/{runId}:
+    parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Runs]
+      operationId: getJarvisRun
+      summary: Get run state and persisted output
+      responses:
+        '200':
+          description: Run state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+  /runs/{runId}/cancel:
+    parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Runs]
+      operationId: cancelJarvisRun
+      summary: Cancel a running task or orchestration run
+      responses:
+        '202':
+          description: Cancellation requested
+  /tasks:
+    get:
+      tags: [Tasks]
+      operationId: listTasks
+      summary: List tasks across all clients
+      responses:
+        '200':
+          description: Task list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+    post:
+      tags: [Tasks]
+      operationId: createTask
+      summary: Create a cloud or device-targeted task
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, input]
+              properties:
+                kind:
+                  type: string
+                input:
+                  type: object
+                  additionalProperties: true
+                targetDeviceId:
+                  type: string
+                  format: uuid
+      responses:
+        '202':
+          description: Task accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+components:
+  securitySchemes:
+    supabaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase user access token; server verifies identity and derives owner ID.
+  parameters:
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+  responses:
+    Unauthorized:
+      description: Missing or invalid authentication
+    BadRequest:
+      description: Invalid request
+    NotFound:
+      description: Resource not found for this user
+  schemas:
+    Bootstrap:
+      type: object
+      required: [userId, apiVersion, capabilities, pendingApprovals]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        apiVersion:
+          type: string
+        syncCursor:
+          type: string
+          nullable: true
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+        pendingApprovals:
+          type: integer
+          minimum: 0
+    Device:
+      type: object
+      required: [id, clientType, displayName, lastSeenAt, revoked]
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientType:
+          type: string
+          enum: [web, android, desktop]
+        displayName:
+          type: string
+        appVersion:
+          type: string
+        platformVersion:
+          type: string
+        lastSeenAt:
+          type: string
+          format: date-time
+        revoked:
+          type: boolean
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilityReport'
+    DeviceRegistration:
+      type: object
+      required: [deviceId, clientType, displayName]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        clientType:
+          type: string
+          enum: [web, android, desktop]
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        appVersion:
+          type: string
+          maxLength: 40
+        platformVersion:
+          type: string
+          maxLength: 80
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilityReport'
+    DeviceUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        appVersion:
+          type: string
+          maxLength: 40
+        platformVersion:
+          type: string
+          maxLength: 80
+    Capability:
+      type: object
+      required: [key, execution, requiresOnlineDevice]
+      properties:
+        key:
+          type: string
+        execution:
+          type: string
+          enum: [cloud, device]
+        requiresOnlineDevice:
+          type: boolean
+        description:
+          type: string
+    CapabilityReport:
+      type: object
+      required: [key, available]
+      properties:
+        key:
+          type: string
+        available:
+          type: boolean
+        schemaVersion:
+          type: string
+    Conversation:
+      type: object
+      required: [id, title, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    Run:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued, running, needs_device, needs_approval, succeeded, failed, cancelled]
+        createdAt:
+          type: string
+          format: date-time
+        output:
+          type: string
+    Task:
+      type: object
+      required: [id, status, kind, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, needs_device, needs_approval, succeeded, failed, cancelled]
+        targetDeviceId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
