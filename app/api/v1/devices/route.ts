@@ -1,0 +1,88 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { getRequestId, handlePlatformError, platformJson, requirePlatformUser } from "@/lib/platform-api";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const capabilityKeys = [
+  "camera.capture", "files.read_selected", "desktop.app_control",
+  "os.notification", "audio.record", "audio.playback",
+  "vault.read", "vault.write", "jarvis.chat", "jarvis.voice",
+  "memory.manage", "providers.manage", "tools.manage", "tasks.manage",
+] as const;
+const capabilitySchema = z.object({
+  key: z.enum(capabilityKeys),
+  available: z.boolean(),
+  schemaVersion: z.string().max(40).optional(),
+});
+const registrationSchema = z.object({
+  deviceId: z.string().uuid(),
+  clientType: z.enum(["web", "android", "desktop"]),
+  displayName: z.string().trim().min(1).max(100),
+  appVersion: z.string().max(40).optional(),
+  platformVersion: z.string().max(80).optional(),
+  capabilities: z.array(capabilitySchema).max(40).default([]),
+});
+
+export async function GET(request: NextRequest) {
+  const requestId = getRequestId(request);
+  try {
+    const { user, supabase } = await requirePlatformUser(request);
+    const { data, error } = await supabase
+      .from("user_devices")
+      .select("id,device_id,client_type,display_name,app_version,platform_version,last_seen_at,revoked_at,device_capabilities(capability_key,is_available,schema_version,last_seen_at)")
+      .eq("user_id", user.id)
+      .is("revoked_at", null)
+      .order("last_seen_at", { ascending: false });
+    if (error) throw error;
+    return platformJson({ items: (data || []).map((device) => ({
+      id: device.id,
+      deviceId: device.device_id,
+      clientType: device.client_type,
+      displayName: device.display_name,
+      appVersion: device.app_version,
+      platformVersion: device.platform_version,
+      lastSeenAt: device.last_seen_at,
+      revoked: Boolean(device.revoked_at),
+      capabilities: (device.device_capabilities || []).map((capability: { capability_key: string; is_available: boolean; schema_version: string | null }) => ({
+        key: capability.capability_key, available: capability.is_available, schemaVersion: capability.schema_version,
+      })),
+    })) });
+  } catch (error) {
+    return handlePlatformError(error, requestId);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const requestId = getRequestId(request);
+  try {
+    const { user, supabase } = await requirePlatformUser(request);
+    const body = registrationSchema.parse(await request.json());
+    const { data: device, error } = await supabase.from("user_devices").upsert({
+      user_id: user.id,
+      device_id: body.deviceId,
+      client_type: body.clientType,
+      display_name: body.displayName,
+      app_version: body.appVersion || null,
+      platform_version: body.platformVersion || null,
+      last_seen_at: new Date().toISOString(),
+      revoked_at: null,
+    }, { onConflict: "user_id,device_id" }).select("id,device_id,client_type,display_name,app_version,platform_version,last_seen_at").single();
+    if (error) throw error;
+
+    if (body.capabilities.length) {
+      const rows = body.capabilities.map((item) => ({
+        user_id: user.id, device_row_id: device.id,
+        capability_key: item.key, is_available: item.available,
+        schema_version: item.schemaVersion || null, last_seen_at: new Date().toISOString(),
+      }));
+      const { error: capabilityError } = await supabase.from("device_capabilities").upsert(rows, { onConflict: "device_row_id,capability_key" });
+      if (capabilityError) throw capabilityError;
+    }
+    return platformJson({ id: device.id, deviceId: device.device_id, clientType: device.client_type, displayName: device.display_name, appVersion: device.app_version, platformVersion: device.platform_version, lastSeenAt: device.last_seen_at }, 201);
+  } catch (error) {
+    if (error instanceof z.ZodError) return platformJson({ error: { code: "invalid_request", message: "The device registration payload is invalid.", issues: error.issues } }, 400);
+    return handlePlatformError(error, requestId);
+  }
+}
