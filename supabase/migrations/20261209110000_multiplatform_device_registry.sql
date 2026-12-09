@@ -110,3 +110,74 @@ drop trigger if exists device_capabilities_set_updated_at on public.device_capab
 create trigger device_capabilities_set_updated_at
   before update on public.device_capabilities
   for each row execute function public.set_device_registry_updated_at();
+
+
+-- Replace the complete capability snapshot atomically. A heartbeat is a full
+-- snapshot: capabilities omitted by a client are removed, not left stale.
+create or replace function public.sync_device_capabilities(
+  p_device_row_id uuid,
+  p_capabilities jsonb
+)
+returns integer
+language plpgsql
+set search_path = ''
+as $$
+declare
+  item jsonb;
+  capability_key text;
+  available boolean;
+  schema_version text;
+  capability_keys text[] := array[]::text[];
+  affected_count integer;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_capabilities) <> 'array' then
+    raise exception 'Capabilities must be a JSON array' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_capabilities) > 40 then
+    raise exception 'Too many capabilities' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.user_devices d
+    where d.id = p_device_row_id
+      and d.user_id = auth.uid()
+      and d.revoked_at is null
+  ) then
+    raise exception 'Active device not found' using errcode = 'P0002';
+  end if;
+
+  for item in select value from jsonb_array_elements(p_capabilities)
+  loop
+    capability_key := item ->> 'key';
+    available := (item ->> 'available')::boolean;
+    schema_version := nullif(item ->> 'schemaVersion', '');
+    if capability_key is null or capability_key = any(capability_keys) then
+      raise exception 'Capability keys must be present and unique' using errcode = '22023';
+    end if;
+    capability_keys := array_append(capability_keys, capability_key);
+
+    insert into public.device_capabilities (
+      user_id, device_row_id, capability_key, is_available, schema_version, last_seen_at
+    ) values (
+      auth.uid(), p_device_row_id, capability_key, available, schema_version, now()
+    )
+    on conflict (device_row_id, capability_key) do update set
+      is_available = excluded.is_available,
+      schema_version = excluded.schema_version,
+      last_seen_at = excluded.last_seen_at;
+  end loop;
+
+  delete from public.device_capabilities c
+  where c.user_id = auth.uid()
+    and c.device_row_id = p_device_row_id
+    and not (c.capability_key = any(capability_keys));
+
+  get diagnostics affected_count = row_count;
+  return affected_count;
+end;
+$$;
+
+revoke all on function public.sync_device_capabilities(uuid, jsonb) from public, anon;
+grant execute on function public.sync_device_capabilities(uuid, jsonb) to authenticated;
