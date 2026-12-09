@@ -1,18 +1,13 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getRequestId, handlePlatformError, platformJson, requirePlatformUser } from "@/lib/platform-api";
+import { platformCapabilityKeys } from "@/lib/platform-capabilities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const capabilityKeys = [
-  "camera.capture", "files.read_selected", "desktop.app_control",
-  "os.notification", "audio.record", "audio.playback",
-  "vault.read", "vault.write", "jarvis.chat", "jarvis.voice",
-  "memory.manage", "providers.manage", "tools.manage", "tasks.manage",
-] as const;
 const capabilitySchema = z.object({
-  key: z.enum(capabilityKeys),
+  key: z.enum(platformCapabilityKeys),
   available: z.boolean(),
   schemaVersion: z.string().max(40).optional(),
 });
@@ -29,6 +24,7 @@ type DeviceCapabilityRow = {
   capability_key: string;
   is_available: boolean;
   schema_version: string | null;
+  last_seen_at: string;
 };
 type DeviceRow = {
   id: string;
@@ -53,6 +49,7 @@ export async function GET(request: NextRequest) {
       .is("revoked_at", null)
       .order("last_seen_at", { ascending: false });
     if (error) throw error;
+    const availabilityCutoff = Date.now() - 120_000;
     return platformJson({ items: ((data || []) as DeviceRow[]).map((device) => ({
       id: device.id,
       deviceId: device.device_id,
@@ -63,7 +60,7 @@ export async function GET(request: NextRequest) {
       lastSeenAt: device.last_seen_at,
       revoked: Boolean(device.revoked_at),
       capabilities: (device.device_capabilities || []).map((capability) => ({
-        key: capability.capability_key, available: capability.is_available, schemaVersion: capability.schema_version,
+        key: capability.capability_key, available: capability.is_available && new Date(capability.last_seen_at).getTime() >= availabilityCutoff, schemaVersion: capability.schema_version,
       })),
     })) });
   } catch (error) {
@@ -75,7 +72,9 @@ export async function POST(request: NextRequest) {
   const requestId = getRequestId(request);
   try {
     const { user, supabase } = await requirePlatformUser(request);
-    const body = registrationSchema.parse(await request.json());
+    const parsedBody = registrationSchema.safeParse(await request.json().catch(() => null));
+    if (!parsedBody.success) return platformJson({ error: { code: "invalid_request", message: "The device registration payload is invalid.", issues: parsedBody.error.issues } }, 400);
+    const body = parsedBody.data;
     const { data: device, error } = await supabase.from("user_devices").upsert({
       user_id: user.id,
       device_id: body.deviceId,
@@ -84,9 +83,9 @@ export async function POST(request: NextRequest) {
       app_version: body.appVersion || null,
       platform_version: body.platformVersion || null,
       last_seen_at: new Date().toISOString(),
-      revoked_at: null,
-    }, { onConflict: "user_id,device_id" }).select("id,device_id,client_type,display_name,app_version,platform_version,last_seen_at").single();
+    }, { onConflict: "user_id,device_id" }).select("id,device_id,client_type,display_name,app_version,platform_version,last_seen_at,revoked_at").single();
     if (error) throw error;
+    if (device.revoked_at) return platformJson({ error: { code: "device_revoked", message: "This device was revoked. Register a new device installation instead." } }, 409);
 
     if (body.capabilities.length) {
       const rows = body.capabilities.map((item) => ({
