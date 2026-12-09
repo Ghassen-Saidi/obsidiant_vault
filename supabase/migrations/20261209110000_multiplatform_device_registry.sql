@@ -90,7 +90,7 @@ create policy "Users manage capabilities for their own devices"
   );
 
 -- Keep updated_at consistent for client edits.
-create or replace function public.set_updated_at()
+create or replace function public.set_device_registry_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -104,9 +104,9 @@ $$;
 drop trigger if exists user_devices_set_updated_at on public.user_devices;
 create trigger user_devices_set_updated_at
   before update on public.user_devices
-  for each row execute function public.set_updated_at();
+  for each row execute function public.set_device_registry_updated_at();
 
 drop trigger if exists device_capabilities_set_updated_at on public.device_capabilities;
 create trigger device_capabilities_set_updated_at
   before update on public.device_capabilities
-  for each row execute function public.set_updated_at();
+  for each row execute function public.set_device_registry_updated_at();
