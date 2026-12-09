@@ -36,14 +36,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (error) throw error;
     if (!device) return platformJson({ error: { code: "not_found", message: "Active device not found." } }, 404);
 
-    if (body.data.capabilities.length) {
-      const rows = body.data.capabilities.map((item) => ({
-        user_id: user.id, device_row_id: device.id, capability_key: item.key,
-        is_available: item.available, schema_version: item.schemaVersion || null, last_seen_at: now,
-      }));
-      const { error: capabilityError } = await supabase.from("device_capabilities").upsert(rows, { onConflict: "device_row_id,capability_key" });
-      if (capabilityError) throw capabilityError;
-    }
+    const { error: capabilityError } = await supabase.rpc("sync_device_capabilities", { p_device_row_id: device.id, p_capabilities: body.data.capabilities });
+    if (capabilityError) throw capabilityError;
     return platformJson({ acceptedAt: now });
   } catch (error) {
     if (error instanceof z.ZodError) return platformJson({ error: { code: "invalid_request", message: "Invalid heartbeat payload." } }, 400);
