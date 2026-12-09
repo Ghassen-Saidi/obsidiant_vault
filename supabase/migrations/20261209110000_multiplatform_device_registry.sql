@@ -25,7 +25,7 @@ create index if not exists user_devices_owner_last_seen_idx
 
 alter table public.user_devices enable row level security;
 revoke all on public.user_devices from anon;
-grant select, insert, update, delete on public.user_devices to authenticated;
+grant select, insert, update on public.user_devices to authenticated;
 
 drop policy if exists "Users manage their own devices" on public.user_devices;
 create policy "Users manage their own devices"
@@ -133,7 +133,7 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if jsonb_typeof(p_capabilities) <> 'array' then
+  if p_capabilities is null or jsonb_typeof(p_capabilities) is distinct from 'array' then
     raise exception 'Capabilities must be a JSON array' using errcode = '22023';
   end if;
   if jsonb_array_length(p_capabilities) > 40 then
@@ -151,7 +151,7 @@ begin
   for item in select value from jsonb_array_elements(p_capabilities)
   loop
     capability_key := item ->> 'key';
-    available := (item ->> 'available')::boolean;
+    available := case when jsonb_typeof(item -> 'available') = 'boolean' then (item ->> 'available')::boolean else null end;
     schema_version := nullif(item ->> 'schemaVersion', '');
     if jsonb_typeof(item) <> 'object'
       or capability_key is null
@@ -162,7 +162,7 @@ begin
         'vault.read', 'vault.write', 'jarvis.chat', 'jarvis.voice',
         'memory.manage', 'providers.manage', 'tools.manage', 'tasks.manage'
       ])
-      or jsonb_typeof(item -> 'available') <> 'boolean'
+      or jsonb_typeof(item -> 'available') is distinct from 'boolean'
       or (item ? 'schemaVersion' and char_length(coalesce(item ->> 'schemaVersion', '')) > 40)
     then
       raise exception 'Capability report is invalid or not allow-listed' using errcode = '22023';
@@ -210,7 +210,7 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if p_client_type not in ('web', 'android', 'desktop')
+  if p_device_id is null\n    or p_client_type is null\n    or p_client_type not in ('web', 'android', 'desktop')
     or char_length(trim(coalesce(p_display_name, ''))) not between 1 and 100
     or char_length(coalesce(p_app_version, '')) > 40
     or char_length(coalesce(p_platform_version, '')) > 80
