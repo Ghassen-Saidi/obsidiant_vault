@@ -11,7 +11,7 @@ const heartbeatSchema = z.object({
     key: z.enum(platformCapabilityKeys),
     available: z.boolean(),
     schemaVersion: z.string().max(40).optional(),
-  })).max(40).default([]),
+  })).max(40).default([]).superRefine((items, ctx) => {\n    const keys = items.map((item) => item.key);\n    if (new Set(keys).size !== keys.length) ctx.addIssue({ code: "custom", message: "Capability keys must be unique." });\n  }),
 });
 
 type RouteContext = { params: Promise<{ deviceId: string }> };
