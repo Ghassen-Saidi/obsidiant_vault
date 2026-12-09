@@ -107,14 +107,14 @@ create or replace function public.prevent_device_reactivation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if old.revoked_at is not null and new.revoked_at is null then
     raise exception 'A revoked device installation cannot be reactivated' using errcode = '42501';
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.prevent_device_reactivation() from public, anon, authenticated;
 
