@@ -95,15 +95,8 @@ export async function POST(request: NextRequest) {
     if (error) throw error;
     if (device.revoked_at) return platformJson({ error: { code: "device_revoked", message: "This device was revoked. Register a new device installation instead." } }, 409);
 
-    if (body.capabilities.length) {
-      const rows = body.capabilities.map((item) => ({
-        user_id: user.id, device_row_id: device.id,
-        capability_key: item.key, is_available: item.available,
-        schema_version: item.schemaVersion || null, last_seen_at: new Date().toISOString(),
-      }));
-      const { error: capabilityError } = await supabase.from("device_capabilities").upsert(rows, { onConflict: "device_row_id,capability_key" });
-      if (capabilityError) throw capabilityError;
-    }
+    const { error: capabilityError } = await supabase.rpc("sync_device_capabilities", { p_device_row_id: device.id, p_capabilities: body.capabilities });
+    if (capabilityError) throw capabilityError;
     return platformJson({ id: device.id, deviceId: device.device_id, clientType: device.client_type, displayName: device.display_name, appVersion: device.app_version, platformVersion: device.platform_version, lastSeenAt: device.last_seen_at }, 201);
   } catch (error) {
     if (error instanceof z.ZodError) return platformJson({ error: { code: "invalid_request", message: "The device registration payload is invalid.", issues: error.issues } }, 400);
