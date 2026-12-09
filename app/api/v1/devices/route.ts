@@ -17,7 +17,7 @@ const registrationSchema = z.object({
   displayName: z.string().trim().min(1).max(100),
   appVersion: z.string().max(40).optional(),
   platformVersion: z.string().max(80).optional(),
-  capabilities: z.array(capabilitySchema).max(40).default([]),
+  capabilities: z.array(capabilitySchema).max(40).default([]).superRefine((items, ctx) => {\n    const keys = items.map((item) => item.key);\n    if (new Set(keys).size !== keys.length) ctx.addIssue({ code: "custom", message: "Capability keys must be unique." });\n  }),
 });
 
 type DeviceCapabilityRow = {
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     const parsedBody = registrationSchema.safeParse(await request.json().catch(() => null));
     if (!parsedBody.success) return platformJson({ error: { code: "invalid_request", message: "The device registration payload is invalid.", issues: parsedBody.error.issues } }, 400);
     const body = parsedBody.data;
-    const { data: device, error } = await supabase.from("user_devices").upsert({
+    const { data: existingDevice, error: lookupError } = await supabase.from("user_devices")\n      .select("id,revoked_at").eq("user_id", user.id).eq("device_id", body.deviceId).maybeSingle();\n    if (lookupError) throw lookupError;\n    if (existingDevice?.revoked_at) return platformJson({ error: { code: "device_revoked", message: "This device was revoked. Register a new device installation instead." } }, 409);\n\n    const { data: device, error } = await supabase.from("user_devices").upsert({
       user_id: user.id,
       device_id: body.deviceId,
       client_type: body.clientType,
