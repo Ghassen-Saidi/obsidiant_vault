@@ -87,7 +87,9 @@ end;
 $$;
 
 insert into storage.objects(bucket_id,name)
-values ('vault-attachments','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/replay-private.txt');
+values
+ ('vault-attachments','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/replay-private.txt'),
+ ('jarvis-documents','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/replay-private.txt');
 
 -- Owner B must not see Owner A's note, folder, memory, event, or Storage object.
 select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
@@ -107,7 +109,7 @@ begin
   if exists (select 1 from public.memory_events where memory_id='aaaaaaaa-0000-4000-8000-000000000003') then
     raise exception 'Cross-user memory-event visibility: RLS failure';
   end if;
-  if exists (select 1 from storage.objects where bucket_id='vault-attachments'
+  if exists (select 1 from storage.objects where bucket_id in ('vault-attachments','jarvis-documents')
              and name='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/replay-private.txt') then
     raise exception 'Cross-user Storage visibility: RLS failure';
   end if;
@@ -119,8 +121,14 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+  begin
+    perform count(*) from public.ai_provider_credentials;
+    raise exception 'Authenticated role unexpectedly has provider-credential table access';
+  exception when insufficient_privilege then
+    null;
+  end;
 end;
-$$;
+$;
 
 -- Provider credential tables are intentionally server-only. Exercise their
 -- relationships using service_role, never with a real provider secret.
