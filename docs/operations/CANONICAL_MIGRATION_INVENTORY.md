@@ -41,6 +41,17 @@ Several feature-branch files used timestamps different from the versions recorde
 
 The applied SQL for credential sharing is preserved exactly, including its conditional constraint-creation logic. Do not replace it with a feature-branch variant merely because the latter has a similar name.
 
+## Provenance classification
+
+| Class | Count | Meaning |
+|---|---:|---|
+| Reconstructed from applied history; exact SQL verified | 12 | SQL was recovered from the live `schema_migrations.statements` array and matches the canonical file byte-for-byte. |
+| Source preserved; exact live SQL unverified | 1 | `20261206000100_create_agent_access.sql` was retained from the existing Git source because the live history row has no SQL statement array. |
+| Live-only drift | 2 function differences plus 1 trigger | `memory_sync_chunks()` and `memory_items_sync_chunks` exist only in the live database; `memory_log_event()` has a live actor-attribution change. These are not inserted into historical migrations. |
+| Removed non-applied timestamp | 1 | `20261208230000_memory_classification_metadata.sql` was not a version in the applied ledger. The actual applied version is `20261208202345`. |
+
+The duplicate timestamp removal did not remove or rename an applied migration. The canonical directory uses the exact 13 versions from the live ledger. The isolated replay report records the successful clean replay and schema comparison, as well as the known R2 defect.
+
 ## Pending multiplatform migration
 
 The multiplatform feature branch contains `20261209110000_multiplatform_device_registry.sql`. It creates `user_devices` and `device_capabilities`, which are absent from the live database and not present in the 13-entry applied ledger. It is pending feature work and must remain separate from this recovered applied-migration set.
