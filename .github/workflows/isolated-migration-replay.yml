@@ -70,12 +70,30 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select nspname from pg_namespace where nspname in ('auth','storage','extensions','supabase_migrations') order by nspname;"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select id, name, public, file_size_limit from storage.buckets order by id;"
 
+      - name: Capture isolated schema snapshot
+        run: |
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          echo "::add-mask::$DB_URL"
+          psql "$DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f supabase/tests/schema_snapshot.sql > isolated-schema-snapshot.json
+          python scripts/compare_replay_schema.py isolated-schema-snapshot.json
+
       - name: Run owner isolation, memory, vector, provider and Storage smoke tests
         run: |
           DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$DB_URL"
           echo "::add-mask::$DB_URL"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/isolated_replay_smoke.sql
+
+      - name: Upload isolated replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-migration-replay-evidence
+          path: |
+            isolated-schema-snapshot.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Stop disposable local stack
         if: always()
