@@ -8,6 +8,7 @@
   ],
   "tables": [
     {
+      "rls": true,
       "table": "agent_activity",
       "schema": "public",
       "columns": [
@@ -83,9 +84,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "agent_approvals",
       "schema": "public",
       "columns": [
@@ -170,9 +173,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "agent_tokens",
       "schema": "public",
       "columns": [
@@ -257,9 +262,11 @@
           "nullable": "YES",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "ai_credential_grants",
       "schema": "public",
       "columns": [
@@ -380,9 +387,11 @@
           "nullable": "YES",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "ai_credential_share_requests",
       "schema": "public",
       "columns": [
@@ -503,9 +512,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "ai_credential_usage",
       "schema": "public",
       "columns": [
@@ -608,9 +619,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "ai_model_routes",
       "schema": "public",
       "columns": [
@@ -677,9 +690,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "ai_provider_credentials",
       "schema": "public",
       "columns": [
@@ -818,9 +833,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "folders",
       "schema": "public",
       "columns": [
@@ -878,9 +895,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "memory_approval_settings",
       "schema": "public",
       "columns": [
@@ -992,9 +1011,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "memory_chunks",
       "schema": "public",
       "columns": [
@@ -1097,9 +1118,11 @@
           "nullable": "YES",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "memory_events",
       "schema": "public",
       "columns": [
@@ -1166,9 +1189,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "memory_items",
       "schema": "public",
       "columns": [
@@ -1460,9 +1485,11 @@
           "nullable": "YES",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "memory_links",
       "schema": "public",
       "columns": [
@@ -1520,9 +1547,11 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "notes",
       "schema": "public",
       "columns": [
@@ -1625,9 +1654,11 @@
           "nullable": "YES",
           "generated": "ALWAYS"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "buckets",
       "schema": "storage",
       "columns": [
@@ -1757,9 +1788,11 @@
           "nullable": "YES",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     },
     {
+      "rls": true,
       "table": "objects",
       "schema": "storage",
       "columns": [
@@ -1898,7 +1931,8 @@
           "nullable": "NO",
           "generated": "NEVER"
         }
-      ]
+      ],
+      "force_rls": false
     }
   ],
   "buckets": [
@@ -2527,72 +2561,6 @@
       "table": "notes",
       "schema": "public",
       "definition": "CREATE TRIGGER notes_set_updated_at BEFORE UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
-    },
-    {
-      "name": "enforce_bucket_name_length_trigger",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER enforce_bucket_name_length_trigger BEFORE INSERT OR UPDATE OF name ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_name_length()"
-    },
-    {
-      "name": "enforce_versioning_status_transition",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER enforce_versioning_status_transition BEFORE UPDATE OF versioning_status ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_versioning_status_transition()"
-    },
-    {
-      "name": "protect_active_lifecycle_states",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER protect_active_lifecycle_states BEFORE DELETE ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_active_lifecycle_states()"
-    },
-    {
-      "name": "protect_bucket_control_insert",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER protect_bucket_control_insert BEFORE INSERT ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns('service_role')"
-    },
-    {
-      "name": "protect_bucket_control_update",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER protect_bucket_control_update BEFORE UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns()"
-    },
-    {
-      "name": "protect_bucket_control_update_role",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER protect_bucket_control_update_role AFTER UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_lifecycle_service_role('service_role')"
-    },
-    {
-      "name": "protect_buckets_delete",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER protect_buckets_delete BEFORE DELETE ON storage.buckets FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()"
-    },
-    {
-      "name": "wake_lifecycle_on_policy_write",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER wake_lifecycle_on_policy_write AFTER INSERT OR UPDATE OF lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.wake_lifecycle_state()"
-    },
-    {
-      "name": "wake_lifecycle_on_versioning_enable",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER wake_lifecycle_on_versioning_enable AFTER UPDATE OF versioning_status ON storage.buckets FOR EACH ROW WHEN ((new.lifecycle_configuration IS NOT NULL)) EXECUTE FUNCTION storage.wake_lifecycle_state()"
-    },
-    {
-      "name": "protect_objects_delete",
-      "table": "objects",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()"
-    },
-    {
-      "name": "update_objects_updated_at",
-      "table": "objects",
-      "schema": "storage",
-      "definition": "CREATE TRIGGER update_objects_updated_at BEFORE UPDATE ON storage.objects FOR EACH ROW EXECUTE FUNCTION storage.update_updated_at_column()"
     }
   ],
   "functions": [
@@ -3314,62 +3282,6 @@
       "table": "notes",
       "schema": "public",
       "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
-    },
-    {
-      "name": "buckets_lifecycle_configuration_pair_check",
-      "type": "c",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CHECK (((lifecycle_configuration IS NULL) = (lifecycle_configuration_generation IS NULL)))"
-    },
-    {
-      "name": "buckets_lifecycle_configuration_shape_check",
-      "type": "c",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CHECK (((lifecycle_configuration IS NULL) OR ((jsonb_typeof(lifecycle_configuration) = 'object'::text) AND (lifecycle_configuration ? 'rules'::text) AND\nCASE\n    WHEN (jsonb_typeof((lifecycle_configuration -> 'rules'::text)) = 'array'::text) THEN ((jsonb_array_length((lifecycle_configuration -> 'rules'::text)) >= 1) AND (jsonb_array_length((lifecycle_configuration -> 'rules'::text)) <= 1000))\n    ELSE false\nEND)))"
-    },
-    {
-      "name": "buckets_lifecycle_configuration_standard_only_check",
-      "type": "c",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CHECK (((type = 'STANDARD'::storage.buckettype) OR ((lifecycle_configuration IS NULL) AND (lifecycle_configuration_generation IS NULL))))"
-    },
-    {
-      "name": "buckets_pkey",
-      "type": "p",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "PRIMARY KEY (id)"
-    },
-    {
-      "name": "buckets_versioning_standard_only_check",
-      "type": "c",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CHECK (((type = 'STANDARD'::storage.buckettype) OR (versioning_status = 'DISABLED'::text)))"
-    },
-    {
-      "name": "buckets_versioning_status_check",
-      "type": "c",
-      "table": "buckets",
-      "schema": "storage",
-      "definition": "CHECK ((versioning_status = ANY (ARRAY['DISABLED'::text, 'ENABLED'::text, 'SUSPENDED'::text])))"
-    },
-    {
-      "name": "objects_bucketId_fkey",
-      "type": "f",
-      "table": "objects",
-      "schema": "storage",
-      "definition": "FOREIGN KEY (bucket_id) REFERENCES storage.buckets(id)"
-    },
-    {
-      "name": "objects_pkey",
-      "type": "p",
-      "table": "objects",
-      "schema": "storage",
-      "definition": "PRIMARY KEY (id)"
     }
   ],
   "table_grants": [
@@ -5528,699 +5440,6 @@
       "grantee": "service_role",
       "grantable": "NO",
       "privilege": "UPDATE"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "bucket_lifecycle_states",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "buckets",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "buckets_analytics",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "buckets_vectors",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets_vectors",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "buckets_vectors",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "lifecycle_abandoned_artifacts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "postgres",
-      "grantable": "YES",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "objects",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "s3_multipart_uploads",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "DELETE"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "INSERT"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "REFERENCES"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRIGGER"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "TRUNCATE"
-    },
-    {
-      "table": "s3_multipart_uploads_parts",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "UPDATE"
-    },
-    {
-      "table": "vector_indexes",
-      "schema": "storage",
-      "grantee": "anon",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "vector_indexes",
-      "schema": "storage",
-      "grantee": "authenticated",
-      "grantable": "NO",
-      "privilege": "SELECT"
-    },
-    {
-      "table": "vector_indexes",
-      "schema": "storage",
-      "grantee": "service_role",
-      "grantable": "NO",
-      "privilege": "SELECT"
     }
   ],
   "postgres_version": "17.12",
