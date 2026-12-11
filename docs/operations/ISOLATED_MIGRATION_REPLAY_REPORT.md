@@ -8,7 +8,7 @@
 
 ## Executive result
 
-**The clean migration replay and the first core smoke-test suite passed. The full schema-comparison acceptance gate is not yet passed.**
+**Clean replay and the application-schema comparison passed. The initial core smoke suite passed; the expanded smoke suite has one test-script syntax error that has been corrected and is awaiting rerun.**
 
 Evidence: [GitHub Actions run #2 — successful clean replay](https://github.com/Ghassen-Saidi/obsidiant_vault/actions/runs/48842110887).
 
@@ -78,7 +78,7 @@ The local replay created the two expected private buckets:
 
 ## 3. Behavioral smoke tests
 
-The successful run exercised the following disposable fixtures inside a transaction and rolled them back:
+The successful run #2 exercised the following disposable fixtures inside a transaction and rolled them back:
 
 | Test | Result | Scope/limitation |
 |---|---|---|
@@ -94,7 +94,7 @@ The successful run exercised the following disposable fixtures inside a transact
 | Storage privacy | Pass | Cross-user row visibility denied for a private `vault-attachments` object row |
 | R2 quota reservation | Expected failure confirmed | Function attempts `outcome='pending'`, rejected by `ai_credential_usage_outcome_check` |
 
-The first successful smoke suite tested Storage row-level privacy on `vault-attachments`; a subsequent harness revision adds the same check for `jarvis-documents` and verifies authenticated users cannot directly read provider-credential tables. Those additional assertions await a completed CI run.
+The first successful smoke suite tested Storage row-level privacy on `vault-attachments`. The expanded suite adds the same check for `jarvis-documents` and verifies authenticated users cannot directly read provider-credential tables. Run #11 applied all 13 migrations and passed schema comparison, but the expanded smoke script then failed on a malformed DO-block terminator (test harness syntax, not a migration failure). That terminator has been corrected in the test PR; the rerun is pending.
 
 The Storage smoke test uses a synthetic `storage.objects` row. It does not yet prove file-byte upload/download privacy through the Storage HTTP API.
 
@@ -110,7 +110,18 @@ A read-only live schema snapshot is retained at `docs/operations/live-schema-sna
 - Storage bucket configuration;
 - migration history.
 
-The first comparison attempt failed because the live snapshot and local snapshot used different query scopes. The live snapshot was regenerated from the same SQL used by the local harness. A subsequent comparison attempt has not yet completed, so **there is not yet a complete, accepted schema-diff report**. Do not interpret the first comparison's mixed storage/application diffs as confirmed drift.
+The first comparison attempt failed because the live snapshot and local snapshot used different query scopes. The live snapshot was regenerated from the same SQL used by the local harness. The corrected comparison completed in [Actions run #11](https://github.com/Ghassen-Saidi/obsidiant_vault/actions/runs/48847501162) and reported:
+- 15 public tables/column/default/RLS definitions identical.
+- 91 public constraints/foreign keys identical.
+- 56 public indexes identical.
+- 4 application triggers identical after excluding the documented live-only chunk-sync trigger.
+- 20 application and selected Storage RLS policies identical.
+- 308 public grants identical.
+- 2 Storage bucket configurations identical.
+- 13 migration-history entries identical.
+- Six remaining application functions identical; the two differences are the documented live-only/modified memory functions below.
+
+**Result:** no unexplained application-schema differences were reported by the corrected comparator. Managed Supabase internal Storage tables/constraints are platform-owned; the comparison checks the Vault's Storage policies and bucket configuration rather than trying to make those managed internals byte-identical.
 
 ### Confirmed live-only drift from direct inspection
 
@@ -150,9 +161,9 @@ The recovered `reserve_ai_credential_usage()` inserts `pending`. The isolated sm
 | Provider and sharing schema inserts | **Pass** |
 | Private Storage row privacy | **Pass for vault-attachments; second bucket/API test pending** |
 | R2 defect separately documented | **Pass** |
-| Complete schema comparison | **Pending** |
+| Complete application schema comparison | **Pass; documented live drift and managed-version differences only** |
 | Exact source for agent-access migration | **Source preserved / exact live SQL unverified** |
-| Repeatable CI clean replay | **One complete successful run; repeat run pending** |
+| Repeatable CI clean replay | **One complete successful replay; second run passed migrations/schema and awaits corrected expanded smoke rerun** |
 
 ## 8. Safety
 
