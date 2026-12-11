@@ -1,0 +1,100 @@
+name: Isolated migration replay
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/isolated-migration-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-migration-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    name: Clean Supabase replay and smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout migration recovery branch
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.62.10
+
+      - name: Start disposable local Supabase stack
+        run: supabase start -x studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations to the empty local database
+        run: supabase db reset --local
+
+      - name: Verify exact migration ledger and environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          echo "::add-mask::$DB_URL"
+          expected="$(cat <<'VERSIONS'
+          20261205224530
+          20261205224804
+          20261205224819
+          20261206000100
+          20261206003048
+          20261208192808
+          20261208194408
+          20261208201257
+          20261208201339
+          20261208202345
+          20261208205816
+          20261208215923
+          20261208230227
+          VERSIONS
+          )"
+          actual="$(psql "$DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "select version from supabase_migrations.schema_migrations order by version")"
+          diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual")
+          count="$(printf '%s\n' "$actual" | sed '/^$/d' | wc -l | tr -d ' ')"
+          test "$count" = "13"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select version(), current_setting('server_version') as server_version;"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select extname, extversion, n.nspname as schema from pg_extension e join pg_namespace n on n.oid=e.extnamespace order by extname;"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select rolname from pg_roles where rolname in ('anon','authenticated','service_role','supabase_auth_admin','supabase_storage_admin') order by rolname;"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select nspname from pg_namespace where nspname in ('auth','storage','extensions','supabase_migrations') order by nspname;"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select id, name, public, file_size_limit from storage.buckets order by id;"
+
+      - name: Capture isolated schema snapshot
+        run: |
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          echo "::add-mask::$DB_URL"
+          psql "$DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f supabase/tests/schema_snapshot.sql > isolated-schema-snapshot.json
+          python scripts/compare_replay_schema.py isolated-schema-snapshot.json
+
+      - name: Run owner isolation, memory, vector, provider and Storage smoke tests
+        run: |
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          echo "::add-mask::$DB_URL"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/isolated_replay_smoke.sql
+
+      - name: Upload isolated replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-migration-replay-evidence
+          path: |
+            isolated-schema-snapshot.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop disposable local stack
+        if: always()
+        run: supabase stop --no-backup
