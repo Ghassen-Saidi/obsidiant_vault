@@ -30,4 +30,3 @@ create table if not exists public.ai_model_routes (
 create index if not exists ai_model_routes_user_idx on public.ai_model_routes(user_id);
 alter table public.ai_model_routes enable row level security;
 revoke all on public.ai_model_routes from anon, authenticated;
-
