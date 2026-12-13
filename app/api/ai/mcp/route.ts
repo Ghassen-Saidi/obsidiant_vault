@@ -2,6 +2,7 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { embeddingConfig, createEmbedding } from "@/lib/ai/embeddings";
 import { chatCompletion, reasoningProviderStatus, synthesizeSpeech, transcribeAudio } from "@/lib/ai/providers";
+import { routedChatCompletion, routedSpeech } from "@/lib/ai/routed-providers";
 import { embedMemoryChunks, ingestMemoryText } from "@/lib/ai/memory";
 import { getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
 
@@ -53,7 +54,7 @@ const handler = createMcpHandler(server => {
       },
       ...messages,
     ] : messages;
-    const answer = await chatCompletion(contextualMessages);
+    const answer = await routedChatCompletion(user.user_id, contextualMessages);
     await recordAgentActivity(user, "assistant_chat", "ai", undefined, { model: answer.model, recalledMemories: recalled.length });
     return result({ ...answer, memory: { recalled: recalled.length, source: "owner-approved full-text retrieval" } });
   });
@@ -72,12 +73,12 @@ const handler = createMcpHandler(server => {
 
   register("assistant_synthesize_speech", {
     title: "Generate speech",
-    description: "Generate audio from text using the configured OpenAI-compatible text-to-speech endpoint.",
+    description: "Generate multilingual English, French or Arabic speech using the account configured Gemini TTS route. Default voices: Kore, Aoede and Schedar.",
     ...authMeta,
-    inputSchema: z.object({ text: z.string().min(1).max(12000), voice: z.string().max(80).optional() }),
-  }, async ({ text, voice }, ctx) => {
+    inputSchema: z.object({ text: z.string().min(1).max(12000), voice: z.string().max(80).optional(), language: z.enum(["en-US","fr-FR","ar-EG","ar-001"]).default("en-US") }),
+  }, async ({ text, voice, language }, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
-    const audio = await synthesizeSpeech(text, voice);
+    const audio = await routedSpeech(user.user_id, text, voice ?? (language === "fr-FR" ? "Aoede" : language.startsWith("ar") ? "Schedar" : "Kore"), language);
     await recordAgentActivity(user, "assistant_synthesize_speech", "ai", undefined, { model: audio.model, bytes: audio.bytes });
     return result(audio);
   });
@@ -93,7 +94,7 @@ const handler = createMcpHandler(server => {
       embeddings: { provider: e.provider, model: e.model, models: e.models, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY), selection: "ordered automatic fallback" },
       reasoning: reasoningProviderStatus(),
       speechToText: { provider: process.env.STT_PROVIDER ?? "openai-compatible", model: process.env.STT_MODEL ?? null, configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY && process.env.STT_MODEL) },
-      textToSpeech: { provider: process.env.TTS_PROVIDER ?? "openai-compatible", model: process.env.TTS_MODEL ?? null, configured: Boolean(process.env.TTS_API_BASE_URL && process.env.TTS_API_KEY && process.env.TTS_MODEL) },
+      textToSpeech: { provider: "gemini-route", model: null, configured: false, supportedLanguages: ["en-US","fr-FR","ar-EG","ar-001"], defaultVoices: { "en-US": "Kore", "fr-FR": "Aoede", "ar-EG": "Schedar" } },
       secretsReturned: false,
     });
   });
