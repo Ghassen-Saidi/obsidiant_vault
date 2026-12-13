@@ -95,14 +95,29 @@ export async function testCredentialForUser(userId:string,credentialId:string){
   if(provider==="cloudflare"&&!accountId)throw new Error("Cloudflare Account ID is missing. Save it in the credential settings first.");
   const models=await callProviderModels(provider,apiKey,accountId);
   if(provider==="cloudflare"){
-   const textModel=models.find((m:any)=>/text generation/i.test(String(m.task??""))||/^@cf\/(meta|mistral|qwen|deepseek|ibm|google|openai)\//i.test(String(m.id)));
-   if(!textModel)throw new Error("Cloudflare accepted the token but returned no available models.");
-   const response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId!)+"/ai/run/"+textModel.id.split("/").map((segment:string)=>encodeURIComponent(segment)).join("/"),{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK"}],prompt:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK",max_tokens:24}),signal:AbortSignal.timeout(45000)});
-   if(!response.ok)throw new Error("Cloudflare inference test failed (HTTP "+response.status+"): "+(await response.text()).slice(0,250));
-   const output=await response.json() as any;
-   if(output.success===false||!output.result)throw new Error("Cloudflare accepted the request but returned no inference result.");
-   const generated=output.result.response??output.result.generated_text??output.result.text??JSON.stringify(output.result);
-   if(typeof generated!=="string"||!generated.trim())throw new Error("Cloudflare inference response was empty.");
+   // The model catalog can include paid-only models. Use known Workers Free-compatible
+   // text models first instead of whichever text model happens to be returned first.
+   const freeModelIds=["@cf/zai-org/glm-4.7-flash","@cf/google/gemma-4-26b-a4b-it"];
+   const candidates=freeModelIds.map((id:string)=>models.find((m:any)=>m.id===id)).filter(Boolean);
+   if(!candidates.length)throw new Error("Cloudflare accepted the token, but no supported Workers Free text model was found in this account's model catalog.");
+   let lastModelError="";
+   let inferenceSucceeded=false;
+   for(const textModel of candidates){
+    const response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId!)+"/ai/run/"+String(textModel.id).split("/").map((segment:string)=>encodeURIComponent(segment)).join("/"),{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK"}],prompt:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK",max_tokens:24}),signal:AbortSignal.timeout(45000)});
+    if(!response.ok){
+     const detail=(await response.text()).slice(0,250);
+     lastModelError="Cloudflare model "+textModel.id+" failed (HTTP "+response.status+"): "+detail;
+     if(response.status===403||response.status===404)continue;
+     throw new Error(lastModelError);
+    }
+    const output=await response.json() as any;
+    if(output.success===false||!output.result){lastModelError="Cloudflare model "+textModel.id+" returned no inference result.";continue;}
+    const generated=output.result.response??output.result.generated_text??output.result.text??JSON.stringify(output.result);
+    if(typeof generated!=="string"||!generated.trim()){lastModelError="Cloudflare model "+textModel.id+" returned an empty inference response.";continue;}
+    inferenceSucceeded=true;
+    break;
+   }
+   if(!inferenceSucceeded)throw new Error(lastModelError||"No Workers Free-compatible Cloudflare text model completed inference.");
   }
   const {error:updateError}=await db.from("ai_provider_credentials").update({last_tested_at:testedAt,last_test_status:"success",updated_at:testedAt}).eq("id",credentialId).eq("user_id",userId);
   if(updateError)throw new Error("Provider responded, but test status could not be saved.");
