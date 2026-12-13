@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- MCP SDK callback types are not exported; tool arguments are validated by zod schemas at registration. */
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { getAgentAdminClient, getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
@@ -39,6 +40,25 @@ function parseWikiLinks(content: string) {
     .map((match) => ({ target: match[1].trim(), label: (match[2] || match[1]).trim() }));
 }
 
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (char) => "\\" + char);
+}
+
+function withoutContent<T extends { content?: unknown }>(note: T): Omit<T, "content"> {
+  const copy: Partial<T> = { ...note };
+  delete copy.content;
+  return copy as Omit<T, "content">;
+}
+
+// Returns an open (unexpired) pending approval for this target, expiring stale ones first.
+async function findPendingApproval(service: ReturnType<typeof getAgentAdminClient>, userId: string, actionType: string, targetId: string) {
+  await service.from("agent_approvals").update({ status: "expired" }).eq("user_id", userId).eq("status", "pending").lte("expires_at", new Date().toISOString());
+  const field = actionType === "delete_note" ? "noteId" : "folderId";
+  const { data, error } = await service.from("agent_approvals").select("id,status,expires_at").eq("user_id", userId).eq("action_type", actionType).eq("status", "pending").eq(`action_payload->>${field}`, targetId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 async function ensureFolder(admin: ReturnType<typeof getAgentDataClient>, userId: string, folderId: string | null) {
   if (!folderId) return;
   const { data, error } = await admin.from("folders").select("id").eq("id", folderId).eq("user_id", userId).maybeSingle();
@@ -59,7 +79,7 @@ const handler = createMcpHandler((server) => {
   }, async (_args, context) => {
     const identity = identityFrom(context as ToolContext);
     requireAgentScope(identity, "vault:read");
-    await recordAgentActivity(identity.user_id, identity.id, "get_vault_profile");
+    await recordAgentActivity(identity, "get_vault_profile");
     return result({ id: identity.user_id, name: "Obsidian't Vault", authMethod: identity.auth_method });
   });
 
@@ -81,7 +101,7 @@ const handler = createMcpHandler((server) => {
     const active = allNotes.filter((note) => !note.is_archived);
     const tagCounts = new Map<string, number>();
     for (const note of active) for (const tag of note.tags || []) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
-    await recordAgentActivity(identity.user_id, identity.id, "get_vault_overview");
+    await recordAgentActivity(identity, "get_vault_overview");
     return result({
       noteCount: active.length,
       archivedCount: allNotes.length - active.length,
@@ -96,7 +116,7 @@ const handler = createMcpHandler((server) => {
 
   registerTool("search_notes", {
     title: "Search vault notes",
-    description: "Search note titles, Markdown content and tags using case-insensitive matching. Supports folder and tag filters.",
+    description: "Full-text search over note titles and Markdown content (case-insensitive, word-based). Use the tag filter to match tags.",
     ...authMeta,
     inputSchema: z.object({
       query: z.string().trim().max(300).optional(),
@@ -117,7 +137,7 @@ const handler = createMcpHandler((server) => {
     const { data, error } = await request;
     if (error) throw new Error(error.message);
     const found = data || [];
-    await recordAgentActivity(identity.user_id, identity.id, "search_notes", undefined, undefined, { query, tag, resultCount: found.length });
+    await recordAgentActivity(identity, "search_notes", undefined, undefined, { query, tag, resultCount: found.length });
     return result({ count: found.length, notes: found });
   });
 
@@ -136,7 +156,7 @@ const handler = createMcpHandler((server) => {
     if (tag) request = request.contains("tags", [tag]);
     const { data, error } = await request;
     if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "list_notes", undefined, undefined, { count: data?.length || 0 });
+    await recordAgentActivity(identity, "list_notes", undefined, undefined, { count: data?.length || 0 });
     return result({ count: data?.length || 0, notes: data || [] });
   });
 
@@ -150,12 +170,14 @@ const handler = createMcpHandler((server) => {
     requireAgentScope(identity, "vault:read");
     const admin = getAgentDataClient(identity);
     let request = admin.from("notes").select("*").eq("user_id", identity.user_id);
-    request = noteId ? request.eq("id", noteId) : request.eq("title", title!);
-    const { data, error } = await request.limit(1).maybeSingle();
+    request = noteId ? request.eq("id", noteId) : request.ilike("title", escapeLike(title!));
+    const { data, error } = await request.order("updated_at", { ascending: false }).limit(2);
     if (error) throw new Error(error.message);
-    if (!data) return result({ found: false });
-    await recordAgentActivity(identity.user_id, identity.id, "get_note", "note", data.id);
-    return result({ found: true, note: data });
+    if (!data || data.length === 0) return result({ found: false });
+    if (data.length > 1) throw new Error("More than one note has this title. Use noteId instead.");
+    const note = data[0];
+    await recordAgentActivity(identity, "get_note", "note", note.id);
+    return result({ found: true, note });
   });
 
   registerTool("create_note", {
@@ -170,7 +192,7 @@ const handler = createMcpHandler((server) => {
     await ensureFolder(admin, identity.user_id, folderId || null);
     const { data, error } = await admin.from("notes").insert({ user_id: identity.user_id, title, content, tags: [...new Set(tags)], folder_id: folderId || null }).select("*").single();
     if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "create_note", "note", data.id, { title });
+    await recordAgentActivity(identity, "create_note", "note", data.id, { title });
     return result({ created: true, note: data });
   });
 
@@ -202,7 +224,7 @@ const handler = createMcpHandler((server) => {
     const { data, error } = await admin.from("notes").update(patch).eq("id", noteId).eq("user_id", identity.user_id).select("*").maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Error("Note not found in this user's vault.");
-    await recordAgentActivity(identity.user_id, identity.id, "update_note", "note", noteId, { fields: Object.keys(patch) });
+    await recordAgentActivity(identity, "update_note", "note", noteId, { fields: Object.keys(patch) });
     return result({ updated: true, note: data });
   });
 
@@ -215,12 +237,20 @@ const handler = createMcpHandler((server) => {
     const identity = identityFrom(context as ToolContext);
     requireAgentScope(identity, "vault:write");
     const admin = getAgentDataClient(identity);
-    const { data: current, error: readError } = await admin.from("notes").select("content").eq("id", noteId).eq("user_id", identity.user_id).maybeSingle();
-    if (readError || !current) throw new Error(readError?.message || "Note not found in this user's vault.");
-    const { data, error } = await admin.from("notes").update({ content: (current.content || "") + separator + content }).eq("id", noteId).eq("user_id", identity.user_id).select("*").single();
-    if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "append_to_note", "note", noteId, { appendedCharacters: content.length });
-    return result({ updated: true, note: data });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data: current, error: readError } = await admin.from("notes").select("content,updated_at").eq("id", noteId).eq("user_id", identity.user_id).maybeSingle();
+      if (readError || !current) throw new Error(readError?.message || "Note not found in this user's vault.");
+      const nextContent = (current.content || "") + separator + content;
+      if (nextContent.length > 200000) throw new Error("Appending would exceed the 200000-character note limit.");
+      // Compare-and-set: the write only applies if nobody changed the note since it was read.
+      const { data, error } = await admin.from("notes").update({ content: nextContent }).eq("id", noteId).eq("user_id", identity.user_id).eq("updated_at", current.updated_at).select("*").maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) {
+        await recordAgentActivity(identity, "append_to_note", "note", noteId, { appendedCharacters: content.length });
+        return result({ updated: true, note: data });
+      }
+    }
+    throw new Error("The note changed while appending. Try again.");
   });
 
   registerTool("archive_note", {
@@ -234,7 +264,7 @@ const handler = createMcpHandler((server) => {
     const admin = getAgentDataClient(identity);
     const { data, error } = await admin.from("notes").update({ is_archived: true }).eq("id", noteId).eq("user_id", identity.user_id).select("id,title,is_archived").maybeSingle();
     if (error || !data) throw new Error(error?.message || "Note not found in this user's vault.");
-    await recordAgentActivity(identity.user_id, identity.id, "archive_note", "note", noteId);
+    await recordAgentActivity(identity, "archive_note", "note", noteId);
     return result({ archived: true, note: data });
   });
 
@@ -249,7 +279,7 @@ const handler = createMcpHandler((server) => {
     const admin = getAgentDataClient(identity);
     const { data, error } = await admin.from("notes").update({ is_archived: false }).eq("id", noteId).eq("user_id", identity.user_id).select("id,title,is_archived").maybeSingle();
     if (error || !data) throw new Error(error?.message || "Note not found in this user's vault.");
-    await recordAgentActivity(identity.user_id, identity.id, "restore_note", "note", noteId);
+    await recordAgentActivity(identity, "restore_note", "note", noteId);
     return result({ restored: true, note: data });
   });
 
@@ -265,7 +295,7 @@ const handler = createMcpHandler((server) => {
     await ensureFolder(admin, identity.user_id, parentId || null);
     const { data, error } = await admin.from("folders").insert({ user_id: identity.user_id, name, parent_id: parentId || null }).select("*").single();
     if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "create_folder", "folder", data.id, { name });
+    await recordAgentActivity(identity, "create_folder", "folder", data.id, { name });
     return result({ created: true, folder: data });
   });
 
@@ -280,7 +310,7 @@ const handler = createMcpHandler((server) => {
     const admin = getAgentDataClient(identity);
     const { data, error } = await admin.from("folders").update({ name }).eq("id", folderId).eq("user_id", identity.user_id).select("*").maybeSingle();
     if (error || !data) throw new Error(error?.message || "Folder not found in this user's vault.");
-    await recordAgentActivity(identity.user_id, identity.id, "rename_folder", "folder", folderId, { name });
+    await recordAgentActivity(identity, "rename_folder", "folder", folderId, { name });
     return result({ updated: true, folder: data });
   });
 
@@ -296,7 +326,7 @@ const handler = createMcpHandler((server) => {
     await ensureFolder(admin, identity.user_id, folderId);
     const { data, error } = await admin.from("notes").update({ folder_id: folderId }).eq("id", noteId).eq("user_id", identity.user_id).select("id,title,folder_id").maybeSingle();
     if (error || !data) throw new Error(error?.message || "Note not found in this user's vault.");
-    await recordAgentActivity(identity.user_id, identity.id, "move_note", "note", noteId, { folderId });
+    await recordAgentActivity(identity, "move_note", "note", noteId, { folderId });
     return result({ moved: true, note: data });
   });
 
@@ -325,7 +355,7 @@ const handler = createMcpHandler((server) => {
     }
     const { data, error } = await admin.from("folders").update({ parent_id: parentId }).eq("id", folderId).eq("user_id", identity.user_id).select("*").maybeSingle();
     if (error || !data) throw new Error(error?.message || "Folder not found in this user's vault.");
-    await recordAgentActivity(identity.user_id, identity.id, "move_folder", "folder", folderId, { parentId });
+    await recordAgentActivity(identity, "move_folder", "folder", folderId, { parentId });
     return result({ moved: true, folder: data });
   });
 
@@ -345,8 +375,8 @@ const handler = createMcpHandler((server) => {
     const counts = new Map<string, number>();
     for (const note of data || []) for (const tag of note.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1);
     const tags = [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
-    await recordAgentActivity(identity.user_id, identity.id, "list_tags", undefined, undefined, { count: tags.length });
-    return result({ count: tags.length, tags });
+    await recordAgentActivity(identity, "list_tags", undefined, undefined, { count: tags.length });
+    return result({ count: tags.length, tags, truncated: (data || []).length === 2000 });
   });
 
   registerTool("get_backlinks", {
@@ -363,8 +393,8 @@ const handler = createMcpHandler((server) => {
     const { data: notes, error } = await admin.from("notes").select("id,title,content,is_archived").eq("user_id", identity.user_id).limit(1000);
     if (error) throw new Error(error.message);
     const backlinks = (notes || []).filter((note) => note.id !== noteId && parseWikiLinks(note.content || "").some((link) => link.target.toLowerCase() === target.title.toLowerCase()));
-    await recordAgentActivity(identity.user_id, identity.id, "get_backlinks", "note", noteId, { count: backlinks.length });
-    return result({ note: target, count: backlinks.length, backlinks });
+    await recordAgentActivity(identity, "get_backlinks", "note", noteId, { count: backlinks.length });
+    return result({ note: target, count: backlinks.length, backlinks, truncated: (notes || []).length === 1000 });
   });
 
   registerTool("get_knowledge_graph", {
@@ -376,15 +406,17 @@ const handler = createMcpHandler((server) => {
     const identity = identityFrom(context as ToolContext);
     requireAgentScope(identity, "vault:read");
     const admin = getAgentDataClient(identity);
-    let request = admin.from("notes").select("id,title,content,tags,is_archived,folder_id").eq("user_id", identity.user_id).limit(limit);
+    let request = admin.from("notes").select("id,title,content,tags,is_archived,folder_id").eq("user_id", identity.user_id).order("updated_at", { ascending: false }).limit(2000);
     if (!includeArchived) request = request.eq("is_archived", false);
     const { data, error } = await request;
     if (error) throw new Error(error.message);
-    const nodes = data || [];
-    const byTitle = new Map(nodes.map((note) => [note.title.toLowerCase(), note.id]));
+    const all = data || [];
+    // Links resolve against every note, so a link is never reported unresolved because its target fell outside the node limit.
+    const byTitle = new Map(all.map((note) => [note.title.toLowerCase(), note.id]));
+    const nodes = all.slice(0, limit);
     const edges = nodes.flatMap((note) => parseWikiLinks(note.content || "").map((link) => ({ source: note.id, target: byTitle.get(link.target.toLowerCase()) || null, targetTitle: link.target, label: link.label, resolved: byTitle.has(link.target.toLowerCase()) })));
-    await recordAgentActivity(identity.user_id, identity.id, "get_knowledge_graph", undefined, undefined, { nodes: nodes.length, edges: edges.length });
-    return result({ nodes: nodes.map(({ content, ...note }) => note), edges });
+    await recordAgentActivity(identity, "get_knowledge_graph", undefined, undefined, { nodes: nodes.length, edges: edges.length });
+    return result({ nodes: nodes.map(withoutContent), edges, truncated: all.length === 2000 });
   });
 
   registerTool("list_attachments", {
@@ -398,7 +430,7 @@ const handler = createMcpHandler((server) => {
     const admin = getAgentDataClient(identity);
     const { data, error } = await admin.storage.from("vault-attachments").list(identity.user_id, { limit, sortBy: { column: "created_at", order: "desc" } });
     if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "list_attachments", "storage");
+    await recordAgentActivity(identity, "list_attachments", "storage");
     return result({ count: data?.length || 0, files: data || [] });
   });
 
@@ -410,12 +442,12 @@ const handler = createMcpHandler((server) => {
   }, async ({ fileName }, context) => {
     const identity = identityFrom(context as ToolContext);
     requireAgentScope(identity, "vault:read");
-    if (fileName.includes("..") || fileName.startsWith("/") || fileName.includes("\\\\")) throw new Error("Invalid attachment path.");
+    if (fileName.includes("..") || fileName.startsWith("/") || fileName.includes("\\")) throw new Error("Invalid attachment path.");
     const admin = getAgentDataClient(identity);
     const objectPath = identity.user_id + "/" + fileName;
     const { data, error } = await admin.storage.from("vault-attachments").createSignedUrl(objectPath, 120);
     if (error || !data?.signedUrl) throw new Error(error?.message || "Attachment not found.");
-    await recordAgentActivity(identity.user_id, identity.id, "get_attachment_url", "storage", fileName);
+    await recordAgentActivity(identity, "get_attachment_url", "storage", fileName);
     return result({ fileName, signedUrl: data.signedUrl, expiresInSeconds: 120 });
   });
 
@@ -431,9 +463,11 @@ const handler = createMcpHandler((server) => {
     const service = getAgentAdminClient();
     const { data: note, error: noteError } = await admin.from("notes").select("id,title").eq("id", noteId).eq("user_id", identity.user_id).maybeSingle();
     if (noteError || !note) throw new Error(noteError?.message || "Note not found.");
+    const existingNote = await findPendingApproval(service, identity.user_id, "delete_note", noteId);
+    if (existingNote) return result({ approvalRequired: true, approvalId: existingNote.id, status: existingNote.status, expiresAt: existingNote.expires_at, message: "A deletion request for this note is already waiting for approval in the AI Agents page." });
     const { data, error } = await service.from("agent_approvals").insert({ user_id: identity.user_id, agent_token_id: identity.id, action_type: "delete_note", action_payload: { noteId, title: note.title } }).select("id,status,expires_at").single();
     if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "request_delete_note", "note", noteId, { approvalId: data.id });
+    await recordAgentActivity(identity, "request_delete_note", "note", noteId, { approvalId: data.id });
     return result({ approvalRequired: true, approvalId: data.id, status: data.status, expiresAt: data.expires_at, message: "Open Vault → AI Agents → Pending approvals to approve or reject this deletion." });
   });
 
@@ -455,9 +489,11 @@ const handler = createMcpHandler((server) => {
     ]);
     if (noteCountError || childCountError) throw new Error(noteCountError?.message || childCountError?.message || "Could not verify folder contents.");
     if ((noteCount || 0) > 0 || (childCount || 0) > 0) throw new Error("Folder is not empty. Move its notes and child folders before requesting deletion.");
+    const existingFolder = await findPendingApproval(service, identity.user_id, "delete_folder", folderId);
+    if (existingFolder) return result({ approvalRequired: true, approvalId: existingFolder.id, status: existingFolder.status, expiresAt: existingFolder.expires_at, message: "A deletion request for this folder is already waiting for approval in the AI Agents page." });
     const { data, error } = await service.from("agent_approvals").insert({ user_id: identity.user_id, agent_token_id: identity.id, action_type: "delete_folder", action_payload: { folderId, name: folder.name } }).select("id,status,expires_at").single();
     if (error) throw new Error(error.message);
-    await recordAgentActivity(identity.user_id, identity.id, "request_delete_folder", "folder", folderId, { approvalId: data.id });
+    await recordAgentActivity(identity, "request_delete_folder", "folder", folderId, { approvalId: data.id });
     return result({ approvalRequired: true, approvalId: data.id, status: data.status, expiresAt: data.expires_at, message: "Open Vault → AI Agents → Pending approvals to approve or reject this deletion." });
   });
 
@@ -478,24 +514,33 @@ const handler = createMcpHandler((server) => {
       await service.from("agent_approvals").update({ status: "expired" }).eq("id", approvalId).eq("user_id", identity.user_id);
       throw new Error("Approval expired.");
     }
+    // Claim the approval first: only one call can move it from "approved" to "executed",
+    // so concurrent calls cannot both run the deletion.
+    const { data: claimed, error: claimError } = await service.from("agent_approvals").update({ status: "executed", decided_at: new Date().toISOString() }).eq("id", approvalId).eq("user_id", identity.user_id).eq("status", "approved").select("id").maybeSingle();
+    if (claimError || !claimed) throw new Error("This approval was already used.");
     const payload = approval.action_payload as Record<string, string>;
-    if (approval.action_type === "delete_note") {
-      const { data: deleted, error } = await admin.from("notes").delete().eq("id", payload.noteId).eq("user_id", identity.user_id).select("id").maybeSingle();
-      if (error || !deleted) throw new Error(error?.message || "Note no longer exists in this user's vault.");
-    } else if (approval.action_type === "delete_folder") {
-      const [{ count: noteCount, error: noteCountError }, { count: childCount, error: childCountError }] = await Promise.all([
-        admin.from("notes").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("folder_id", payload.folderId),
-        admin.from("folders").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("parent_id", payload.folderId),
-      ]);
-      if (noteCountError || childCountError) throw new Error(noteCountError?.message || childCountError?.message || "Could not verify folder contents.");
-      if ((noteCount || 0) > 0 || (childCount || 0) > 0) throw new Error("Folder is no longer empty; move its notes and child folders before deleting.");
-      const { data: deleted, error } = await admin.from("folders").delete().eq("id", payload.folderId).eq("user_id", identity.user_id).select("id").maybeSingle();
-      if (error || !deleted) throw new Error(error?.message || "Folder no longer exists in this user's vault.");
-    } else {
-      throw new Error("Unsupported approved action.");
+    try {
+      if (approval.action_type === "delete_note") {
+        const { data: deleted, error } = await admin.from("notes").delete().eq("id", payload.noteId).eq("user_id", identity.user_id).select("id").maybeSingle();
+        if (error || !deleted) throw new Error(error?.message || "Note no longer exists in this user's vault.");
+      } else if (approval.action_type === "delete_folder") {
+        const [{ count: noteCount, error: noteCountError }, { count: childCount, error: childCountError }] = await Promise.all([
+          admin.from("notes").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("folder_id", payload.folderId),
+          admin.from("folders").select("id", { count: "exact", head: true }).eq("user_id", identity.user_id).eq("parent_id", payload.folderId),
+        ]);
+        if (noteCountError || childCountError) throw new Error(noteCountError?.message || childCountError?.message || "Could not verify folder contents.");
+        if ((noteCount || 0) > 0 || (childCount || 0) > 0) throw new Error("Folder is no longer empty; move its notes and child folders before deleting.");
+        const { data: deleted, error } = await admin.from("folders").delete().eq("id", payload.folderId).eq("user_id", identity.user_id).select("id").maybeSingle();
+        if (error || !deleted) throw new Error(error?.message || "Folder no longer exists in this user's vault.");
+      } else {
+        throw new Error("Unsupported approved action.");
+      }
+    } catch (error) {
+      // Return the approval to "approved" so the owner can retry once the cause is fixed.
+      await service.from("agent_approvals").update({ status: "approved" }).eq("id", approvalId).eq("user_id", identity.user_id).eq("status", "executed");
+      throw error;
     }
-    await service.from("agent_approvals").update({ status: "executed", decided_at: new Date().toISOString() }).eq("id", approvalId).eq("user_id", identity.user_id);
-    await recordAgentActivity(identity.user_id, identity.id, "execute_approved_action", approval.action_type, approvalId);
+    await recordAgentActivity(identity, "execute_approved_action", approval.action_type, approvalId);
     return result({ executed: true, approvalId, actionType: approval.action_type });
   });
 
@@ -530,7 +575,7 @@ const authHandler = withMcpAuth(handler, async (_request, bearerToken) => {
     return undefined;
   }
 }, {
-  required: false,
+  required: true,
   resourceMetadataPath: "/.well-known/oauth-protected-resource",
 });
 

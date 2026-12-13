@@ -33,6 +33,7 @@ export default function AgentsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [nowMs, setNowMs] = useState(0);
 
   const load = useCallback(async () => {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -49,9 +50,12 @@ export default function AgentsPage() {
     setTokens((tokenResult.data || []) as AgentToken[]);
     setApprovals((approvalResult.data || []) as Approval[]);
     setActivity((activityResult.data || []) as Activity[]);
+    setNowMs(Date.now());
     setLoading(false);
   }, []);
 
+  // Loads the signed-in user's data once on mount.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
   const createToken = async (event: React.FormEvent) => {
@@ -87,13 +91,17 @@ export default function AgentsPage() {
   const decideApproval = async (approval: Approval, status: "approved" | "rejected") => {
     if (!userId) return;
     setBusy(true); setMessage("");
-    const { error } = await supabase.from("agent_approvals").update({ status, decided_at: new Date().toISOString() }).eq("id", approval.id).eq("user_id", userId).eq("status", "pending");
+    const { data, error } = await supabase.from("agent_approvals").update({ status, decided_at: new Date().toISOString() }).eq("id", approval.id).eq("user_id", userId).eq("status", "pending").select("id");
     setBusy(false);
     if (error) setMessage(error.message);
+    else if (!data || data.length === 0) { setMessage("This request was already decided or has expired."); await load(); }
     else { setMessage(status === "approved" ? "Approved. The agent can now call execute_approved_action." : "Request rejected."); await load(); }
   };
 
   const activeTokens = useMemo(() => tokens.filter((token) => !token.revoked_at), [tokens]);
+
+  // An approval is open only while it is pending and its window has not passed.
+  const isOpen = (approval: Approval) => approval.status === "pending" && new Date(approval.expires_at).getTime() > nowMs;
 
   if (loading) return <main style={styles.page}><p>Loading agent settings…</p></main>;
   if (!userId) return <main style={styles.page}><section style={styles.panel}><h1>Sign in required</h1><p>Sign in to your vault before managing AI agent access.</p><Link href="/">Return to vault</Link></section></main>;
@@ -101,7 +109,7 @@ export default function AgentsPage() {
   return <main style={styles.page}>
     <header style={styles.header}>
       <div><Link href="/" style={styles.back}>← Back to vault</Link><p style={styles.eyebrow}>INTEGRATIONS / AI AGENTS</p><h1>Connect your AI agents</h1><p style={styles.muted}>Manage credentials, review sensitive actions and inspect agent activity.</p></div>
-      <span style={styles.status}>{activeTokens.length} active credential{activeTokens.length === 1 ? "" : "s"}</span>
+      <div style={{display:"flex",alignItems:"center",gap:14}}><Link href="/memory" style={{color:"#c5f36b",fontSize:12,textDecoration:"none"}}>Review memories →</Link><span style={styles.status}>{activeTokens.length} active credential{activeTokens.length === 1 ? "" : "s"}</span></div>
     </header>
 
     {message && <div role="status" style={styles.notice}>{message}</div>}
@@ -118,7 +126,7 @@ export default function AgentsPage() {
 
     <section style={styles.panel}>
       <h2>Connection details</h2>
-      <p style={styles.muted}>Use Streamable HTTP. OpenCode, Claude Code and compatible clients can use a Bearer credential; ChatGPT should use OAuth and the consent screen. Keep all credentials in the agent's secret store, never in source control.</p>
+      <p style={styles.muted}>Use Streamable HTTP. OpenCode, Claude Code and compatible clients can use a Bearer credential; ChatGPT should use OAuth and the consent screen. Keep all credentials in the agent&apos;s secret store, never in source control.</p>
       <label style={styles.label}>MCP endpoint<code style={styles.code}>{endpoint}</code></label>
       <div style={styles.codeBlock}><pre>{JSON.stringify({ mcpServers: { "obsidiant-vault": { type: "http", url: endpoint, headers: { Authorization: "Bearer ${OBSIDIAN_VAULT_TOKEN}" } } } }, null, 2)}</pre></div>
       <p style={styles.small}>For ChatGPT, add a custom MCP server and select OAuth. For OpenCode, Claude Code and other clients that support HTTP headers, use the bearer-token configuration above. For stdio-only clients, use an HTTP-to-stdio bridge such as mcp-remote if supported.</p>
@@ -141,12 +149,12 @@ export default function AgentsPage() {
     <section style={styles.panel}>
       <h2>Pending approvals</h2>
       <p style={styles.muted}>Permanent deletions are never executed directly by an agent. Approve or reject them here. After approval, the agent must call execute_approved_action.</p>
-      {approvals.filter((item) => item.status === "pending").length === 0 ? <p style={styles.muted}>No pending requests.</p> : <div style={styles.list}>{approvals.filter((item) => item.status === "pending").map((approval) => <article key={approval.id} style={styles.item}>
+      {approvals.filter(isOpen).length === 0 ? <p style={styles.muted}>No pending requests.</p> : <div style={styles.list}>{approvals.filter(isOpen).map((approval) => <article key={approval.id} style={styles.item}>
         <div><strong>{approval.action_type === "delete_note" ? "Delete note" : "Delete folder"}</strong><p style={styles.small}>{String(approval.action_payload.title || approval.action_payload.name || approval.action_payload.noteId || approval.action_payload.folderId || "")}</p><p style={styles.small}>Requested {new Date(approval.created_at).toLocaleString()} · Expires {new Date(approval.expires_at).toLocaleString()}</p></div>
-        <div style={{display:"flex",gap:8}}><button style={styles.secondary} disabled={busy} onClick={() => void decideApproval(approval,"rejected")}>Reject</button><button style={styles.button} disabled={busy || new Date(approval.expires_at).getTime() < Date.now()} onClick={() => void decideApproval(approval,"approved")}>Approve</button></div>
+        <div style={{display:"flex",gap:8}}><button style={styles.secondary} disabled={busy} onClick={() => void decideApproval(approval,"rejected")}>Reject</button><button style={styles.button} disabled={busy || !isOpen(approval)} onClick={() => void decideApproval(approval,"approved")}>Approve</button></div>
       </article>)}</div>}
       <h3 style={{marginTop:24}}>Recent requests</h3>
-      {approvals.filter((item) => item.status !== "pending").slice(0,8).map((approval) => <p key={approval.id} style={styles.small}>{approval.action_type} · {approval.status} · {new Date(approval.created_at).toLocaleString()}</p>)}
+      {approvals.filter((item) => !isOpen(item)).slice(0,8).map((approval) => <p key={approval.id} style={styles.small}>{approval.action_type} · {approval.status === "pending" ? "expired" : approval.status} · {new Date(approval.created_at).toLocaleString()}</p>)}
     </section>
 
 

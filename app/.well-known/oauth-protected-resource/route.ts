@@ -12,7 +12,7 @@ export async function GET() {
     authorization_servers: [authorizationServer],
     scopes_supported: ["openid", "email", "profile"],
     bearer_methods_supported: ["header"],
-    resource_documentation: "https://obsidiant-vault-git-main-ghassaidien03-5526s-projects.vercel.app/agents"
+    resource_documentation: new URL("/agents", resource).toString()
   }, {
     headers: { "Cache-Control": "public, max-age=300", "Content-Type": "application/json" }
   });

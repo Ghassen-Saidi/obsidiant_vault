@@ -74,7 +74,7 @@ export default function OAuthConsentPage({ authorizationId }: { authorizationId:
 
   return <main style={styles.page}>
     <section style={styles.card}>
-      <div style={styles.brand}><span style={styles.mark}>O</span><div><strong>Obsidian't Vault</strong><small>PRIVATE KNOWLEDGE SPACE</small></div></div>
+      <div style={styles.brand}><span style={styles.mark}>O</span><div><strong>Obsidian&apos;t Vault</strong><small>PRIVATE KNOWLEDGE SPACE</small></div></div>
       {loading ? <p style={styles.muted}>Loading authorization request…</p> : needsLogin ? <>
         <p style={styles.eyebrow}>SECURE CONNECTION</p>
         <h1>Sign in to authorize</h1>
@@ -86,7 +86,7 @@ export default function OAuthConsentPage({ authorizationId }: { authorizationId:
       </> : details ? <>
         <p style={styles.eyebrow}>AGENT ACCESS REQUEST</p>
         <h1>Connect an AI agent?</h1>
-        <p style={styles.muted}>The following application is requesting access to your private Obsidian't Vault.</p>
+        <p style={styles.muted}>The following application is requesting access to your private Obsidian&apos;t Vault.</p>
         <div style={styles.detail}><span>Application</span><strong>{details.client?.name || "MCP client"}</strong></div>
         <div style={styles.detail}><span>Redirect address</span><code>{details.redirect_uri || "Not supplied"}</code></div>
         <div style={styles.detail}><span>Requested identity scopes</span><strong>{scopes.length ? scopes.join(", ") : "No identity scopes supplied"}</strong></div>
@@ -96,7 +96,7 @@ export default function OAuthConsentPage({ authorizationId }: { authorizationId:
             <li>Read and search all your notes, tags, folders and backlinks</li>
             <li>Create, edit, append to, archive and restore notes</li>
             <li>Create and organize folders</li>
-            <li>Read the vault's attachment listing</li>
+            <li>Read the vault&apos;s attachment listing</li>
             <li>Request permanent deletion; each deletion still requires your separate approval in AI Agents settings</li>
           </ul>
         </div>
