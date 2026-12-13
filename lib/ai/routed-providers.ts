@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { authenticateVaultRequest, getCapabilityConfig, providerRequest } from "@/lib/ai/provider-vault";
+import { getCapabilityConfig, providerRequest } from "@/lib/ai/provider-vault";
 import { chatCompletion } from "@/lib/ai/providers";
 
 function admin() {
@@ -59,14 +59,14 @@ export async function saveCapabilityRoute(userId:string,input:{
   const byId=new Map((credentials??[]).map((c:any)=>[c.id,c]));
   if(ids.some(id=>!byId.has(id)||(byId.get(id) as any).is_enabled!==true)) throw new Error("Every route credential must belong to this account and be enabled.");
   const primary=byId.get(input.primaryCredentialId) as any;
-  if(input.capability==="text_to_speech" && primary.provider!=="gemini") throw new Error("The selected TTS primary must be Gemini.");
+  if(input.capability==="text_to_speech" && (primary.provider!=="gemini" || !input.primaryModel.toLowerCase().includes("tts"))) throw new Error("The selected TTS route must use a Gemini TTS model.");
   if(input.capability==="reasoning") {
     for(const fallback of input.fallbackChain) {
       const c=byId.get(fallback.credentialId) as any;
       if(c.provider==="openrouter" && !fallback.model.endsWith(":free")) throw new Error("Free-budget policy: OpenRouter fallback models must use the :free model variant.");
     }
   }
-  if(input.capability==="text_to_speech" && input.fallbackChain.some(x=>(byId.get(x.credentialId) as any).provider!=="gemini")) throw new Error("TTS fallbacks must use Gemini credentials.");
+  if(input.capability==="text_to_speech" && input.fallbackChain.some(x=>(byId.get(x.credentialId) as any).provider!=="gemini" || !x.model.toLowerCase().includes("tts"))) throw new Error("TTS fallbacks must use Gemini TTS models and credentials.");
   const {error:writeError}=await db.from("ai_model_routes").upsert({
     user_id:userId,capability:input.capability,primary_credential_id:input.primaryCredentialId,
     primary_model:input.primaryModel,fallback_chain:input.fallbackChain,updated_at:new Date().toISOString()
