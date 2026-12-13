@@ -78,6 +78,30 @@ export async function providerRequest(provider:ProviderName,apiKey:string,model:
  return{text,model:payload.model??model,usage:payload.usage??null};
 }
 
+export async function testCredentialForUser(userId:string,credentialId:string){
+ const db=admin();
+ const {data:row,error}=await db.from("ai_provider_credentials")
+  .select("id,provider,encrypted_secret,encryption_iv,encryption_tag,is_enabled,metadata")
+  .eq("id",credentialId).eq("user_id",userId).single();
+ if(error||!row)throw new Error("Credential not found.");
+ if(!row.is_enabled)throw new Error("Credential is disabled.");
+ const provider=row.provider as ProviderName;
+ if(provider==="cloudflare")throw new Error("Cloudflare testing requires an Account ID; this credential was not tested.");
+ if(provider==="openai-compatible")throw new Error("Custom OpenAI-compatible provider testing is not supported yet.");
+ const testedAt=new Date().toISOString();
+ try{
+  const apiKey=decryptSecret(row);
+  const models=await callProviderModels(provider,apiKey);
+  const {error:updateError}=await db.from("ai_provider_credentials").update({last_tested_at:testedAt,last_test_status:"success",updated_at:testedAt}).eq("id",credentialId).eq("user_id",userId);
+  if(updateError)throw new Error("Provider responded, but test status could not be saved.");
+  return{success:true,provider,modelCount:models.length,testedAt,message:"API key accepted; model-list endpoint responded successfully."};
+ }catch(error){
+  const {error:updateError}=await db.from("ai_provider_credentials").update({last_tested_at:testedAt,last_test_status:"failed",updated_at:testedAt}).eq("id",credentialId).eq("user_id",userId);
+  const message=error instanceof Error?error.message:"Provider test failed.";
+  return{success:false,provider,testedAt,error:updateError?"Test failed; status could not be saved.":message};
+ }
+}
+
 export async function decryptCredentialForProxy(credentialId:string, ownerId:string){
  const {data,error}=await admin().from("ai_provider_credentials")
   .select("id,provider,encrypted_secret,encryption_iv,encryption_tag,is_enabled")
