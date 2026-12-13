@@ -97,7 +97,7 @@ export async function testCredentialForUser(userId:string,credentialId:string){
   if(provider==="cloudflare"){
    const textModel=models.find((m:any)=>/text generation/i.test(String(m.task??""))||/^@cf\/(meta|mistral|qwen|deepseek|ibm|google|openai)\//i.test(String(m.id)));
    if(!textModel)throw new Error("Cloudflare accepted the token but returned no available models.");
-   const response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId!)+"/ai/run/"+encodeURIComponent(textModel.id),{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK"}],prompt:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK",max_tokens:24}),signal:AbortSignal.timeout(45000)});
+   const response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId!)+"/ai/run/"+textModel.id.split("/").map((segment:string)=>encodeURIComponent(segment)).join("/"),{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK"}],prompt:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK",max_tokens:24}),signal:AbortSignal.timeout(45000)});
    if(!response.ok)throw new Error("Cloudflare inference test failed (HTTP "+response.status+"): "+(await response.text()).slice(0,250));
    const output=await response.json() as any;
    if(output.success===false||!output.result)throw new Error("Cloudflare accepted the request but returned no inference result.");
