@@ -61,7 +61,7 @@ export async function callProviderModels(provider:ProviderName,apiKey:string,acc
  if(!response.ok)throw new Error("Provider model listing failed (HTTP "+response.status+").");
  const payload=await response.json() as any;
  if(provider==="gemini")return(payload.models??[]).filter((m:any)=>m.supportedGenerationMethods?.includes("generateContent")).map((m:any)=>({id:String(m.name).replace(/^models\//,""),name:m.displayName??m.name,description:m.description??""}));
- if(provider==="cloudflare")return(payload.result??[]).map((m:any)=>({id:m.name,name:m.name,description:m.description??""}));
+ if(provider==="cloudflare")return(payload.result??[]).map((m:any)=>({id:m.name,name:m.name,description:m.description??"",task:m.task?.name??m.task??""}));
  return(payload.data??[]).map((m:any)=>({id:m.id,name:m.name??m.id,description:m.description??"",contextLength:m.context_length??null}));
 }
 export async function providerRequest(provider:ProviderName,apiKey:string,model:string,body:Record<string,unknown>){
@@ -86,15 +86,27 @@ export async function testCredentialForUser(userId:string,credentialId:string){
  if(error||!row)throw new Error("Credential not found.");
  if(!row.is_enabled)throw new Error("Credential is disabled.");
  const provider=row.provider as ProviderName;
- if(provider==="cloudflare")throw new Error("Cloudflare testing requires an Account ID; this credential was not tested.");
+ 
  if(provider==="openai-compatible")throw new Error("Custom OpenAI-compatible provider testing is not supported yet.");
  const testedAt=new Date().toISOString();
  try{
   const apiKey=decryptSecret(row);
-  const models=await callProviderModels(provider,apiKey);
+  const accountId=provider==="cloudflare"&&typeof row.metadata?.accountId==="string"?row.metadata.accountId:undefined;
+  if(provider==="cloudflare"&&!accountId)throw new Error("Cloudflare Account ID is missing. Save it in the credential settings first.");
+  const models=await callProviderModels(provider,apiKey,accountId);
+  if(provider==="cloudflare"){
+   const textModel=models.find((m:any)=>/text-generation|text generation|chat/i.test(String(m.task??m.description??""))||String(m.id).includes("llama"))??models[0];
+   if(!textModel)throw new Error("Cloudflare accepted the token but returned no available models.");
+   const response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId!)+"/ai/run/"+encodeURIComponent(textModel.id),{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({prompt:"Reply with exactly: VAULT_CLOUDFLARE_TEST_OK",max_tokens:24}),signal:AbortSignal.timeout(45000)});
+   if(!response.ok)throw new Error("Cloudflare inference test failed (HTTP "+response.status+"): "+(await response.text()).slice(0,250));
+   const output=await response.json() as any;
+   if(output.success===false||!output.result)throw new Error("Cloudflare accepted the request but returned no inference result.");
+   const generated=output.result.response??output.result.generated_text??output.result.text??JSON.stringify(output.result);
+   if(typeof generated!=="string"||!generated.trim())throw new Error("Cloudflare inference response was empty.");
+  }
   const {error:updateError}=await db.from("ai_provider_credentials").update({last_tested_at:testedAt,last_test_status:"success",updated_at:testedAt}).eq("id",credentialId).eq("user_id",userId);
   if(updateError)throw new Error("Provider responded, but test status could not be saved.");
-  return{success:true,provider,modelCount:models.length,testedAt,message:"API key accepted; model-list endpoint responded successfully."};
+  return{success:true,provider,modelCount:models.length,testedAt,message:provider==="cloudflare"?"Account ID and token accepted; model discovery and a live inference request succeeded.":"API key accepted; model-list endpoint responded successfully."};
  }catch(error){
   const {error:updateError}=await db.from("ai_provider_credentials").update({last_tested_at:testedAt,last_test_status:"failed",updated_at:testedAt}).eq("id",credentialId).eq("user_id",userId);
   const message=error instanceof Error?error.message:"Provider test failed.";
