@@ -27,12 +27,12 @@ export default function ProviderCredentialTests({token,credentials}:{token:strin
  return <section style={{background:"#171c1b",border:"1px solid #303936",borderRadius:14,padding:20,marginTop:22}}>
   <h2 style={{marginTop:0}}>Provider connectivity tests</h2>
   <p style={{color:"#a3ad9e"}}>Tests each enabled Gemini, Groq and OpenRouter key independently by requesting its model list. This verifies API-key authentication and model-list access, not text generation or fallback routing. Cloudflare is skipped until its Account ID is configured.</p>
-  <button disabled={busy||!credentials.some(c=>c.is_enabled&&["openrouter","gemini","groq"].includes(c.provider))} onClick={()=>void testAll()} style={{background:"#a5b68c",color:"#121812",border:0,padding:"10px 14px",borderRadius:8,cursor:"pointer",fontWeight:650,opacity:busy?.6:1}}>{busy?"Testing…":"Test all enabled Gemini, Groq & OpenRouter keys"}</button>
+  <button disabled={busy||!credentials.some(c=>c.is_enabled&&["openrouter","gemini","groq"].includes(c.provider))} onClick={()=>void testAll()} style={{background:"#a5b68c",color:"#121812",border:0,padding:"10px 14px",borderRadius:8,cursor:"pointer",fontWeight:650,opacity:busy ? 0.6 : 1}}>{busy?"Testing…":"Test all enabled Gemini, Groq & OpenRouter keys"}</button>
   {summary&&<p role="status" style={{color:"#cbd5c0"}}>{summary}</p>}
   <div style={{display:"grid",gap:8,marginTop:14}}>
    {credentials.map(c=><div key={c.id} style={{display:"flex",gap:12,alignItems:"center",justifyContent:"space-between",borderTop:"1px solid #303936",paddingTop:9}}>
     <div><strong>{c.label}</strong><div style={{fontSize:12,color:"#a3ad9e"}}>{c.provider} · {results[c.id]?(results[c.id].success?"Passed · "+results[c.id].modelCount+" models":"Failed · "+results[c.id].message):c.last_test_status?("Last test: "+c.last_test_status):"Not tested"}</div></div>
-    <button disabled={busy||!c.is_enabled||!["openrouter","gemini","groq"].includes(c.provider)} onClick={async()=>{setBusy(true);try{await test(c)}catch(e){setResults(old=>({...old,[c.id]:{success:false,message:e instanceof Error?e.message:"Test failed."}}))}finally{setBusy(false)}}} style={{background:"#28332c",color:"#dce7d7",border:"1px solid #53614f",padding:"7px 10px",borderRadius:7,cursor:"pointer",opacity:busy||!c.is_enabled||!["openrouter","gemini","groq"].includes(c.provider)?.5:1}}>Test key</button>
+    <button disabled={busy||!c.is_enabled||!["openrouter","gemini","groq"].includes(c.provider)} onClick={async()=>{setBusy(true);try{await test(c)}catch(e){setResults(old=>({...old,[c.id]:{success:false,message:e instanceof Error?e.message:"Test failed."}}))}finally{setBusy(false)}}} style={{background:"#28332c",color:"#dce7d7",border:"1px solid #53614f",padding:"7px 10px",borderRadius:7,cursor:"pointer",opacity:(busy||!c.is_enabled||!["openrouter","gemini","groq"].includes(c.provider)) ? 0.5 : 1}}>Test key</button>
    </div>)}
   </div>
  </section>
