@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {getSupabase} from "@/lib/supabase";
 import ProviderCredentialTests from "./provider-credential-tests";
+import ModelRouteSettings from "./model-route-settings";
 const supabase=getSupabase();
 type Credential={id:string;provider:string;label:string;is_enabled:boolean;sharing_policy:any};
 export default function AISettings(){
@@ -25,7 +26,7 @@ export default function AISettings(){
  <input placeholder="Label (e.g. personal key)" value={label} onChange={e=>setLabel(e.target.value)} style={field} required/>
  <input placeholder="API key" type="password" autoComplete="off" value={apiKey} onChange={e=>setApiKey(e.target.value)} style={{...field,gridColumn:"1/-1"}} required/>
  <button disabled={busy} style={button}>Save encrypted credential</button></form></section>
- <ProviderCredentialTests token={token} credentials={credentials}/>
+ <ProviderCredentialTests token={token} credentials={credentials}/><ModelRouteSettings token={token} credentials={credentials}/>
  <section style={{marginTop:24}}><h2>Your credentials</h2>{credentials.map(c=><article key={c.id} style={panel}>
  <strong>{c.label}</strong> · {c.provider} <span style={{color:"#a3ad9e"}}> · {c.is_enabled?"Enabled":"Disabled"}</span>
  <div style={{display:"grid",gap:10,marginTop:12}}>
