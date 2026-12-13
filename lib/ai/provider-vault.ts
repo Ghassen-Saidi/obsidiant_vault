@@ -109,3 +109,10 @@ export async function decryptCredentialForProxy(credentialId:string, ownerId:str
  if(error||!data)throw new Error("Shared credential is unavailable.");
  return {provider:data.provider as ProviderName,apiKey:decryptSecret(data)};
 }
+
+export async function listModelsForCredential(userId:string,credentialId:string){
+ const {data,error}=await admin().from("ai_provider_credentials").select("id,provider,encrypted_secret,encryption_iv,encryption_tag,is_enabled,metadata").eq("id",credentialId).eq("user_id",userId).single();
+ if(error||!data||!data.is_enabled)throw new Error("Enabled credential not found.");
+ const accountId=typeof data.metadata?.accountId==="string"?data.metadata.accountId:undefined;
+ return callProviderModels(data.provider as ProviderName,decryptSecret(data),accountId);
+}
