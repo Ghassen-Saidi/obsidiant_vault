@@ -1,0 +1,5500 @@
+{
+  "roles": [
+    "anon",
+    "authenticated",
+    "service_role",
+    "supabase_auth_admin",
+    "supabase_storage_admin"
+  ],
+  "tables": [
+    {
+      "rls": true,
+      "table": "agent_activity",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "int8",
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "identity": "YES",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "agent_token_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "action",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "target_type",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "target_id",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "details",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "agent_approvals",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "agent_token_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "action_type",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "action_payload",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "status",
+          "type": "text",
+          "default": "'pending'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "default": "(now() + '24:00:00'::interval)",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "agent_tokens",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "token_hash",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "token_prefix",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "scopes",
+          "type": "ARRAY",
+          "default": "ARRAY['vault:read'::text, 'vault:write'::text]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "credential_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "source_request_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "owner_user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "grantee_user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "allowed_capabilities",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "allowed_models",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int4",
+          "name": "max_requests_per_day",
+          "type": "integer",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int8",
+          "name": "max_tokens_per_day",
+          "type": "bigint",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "credential_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "owner_user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "requester_user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "requested_capabilities",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "requested_models",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int4",
+          "name": "requested_max_requests_per_day",
+          "type": "integer",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int8",
+          "name": "requested_max_tokens_per_day",
+          "type": "bigint",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "requested_expires_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "message",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "status",
+          "type": "text",
+          "default": "'pending'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "int8",
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "identity": "YES",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "grant_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "credential_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "owner_user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "requester_user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "capability",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "model",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int8",
+          "name": "request_tokens",
+          "type": "bigint",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int8",
+          "name": "response_tokens",
+          "type": "bigint",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "outcome",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "ai_model_routes",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "capability",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "primary_credential_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "primary_model",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "fallback_chain",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "provider",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "label",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "encrypted_secret",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "encryption_iv",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_enabled",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int4",
+          "name": "priority",
+          "type": "integer",
+          "default": "100",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "last_tested_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "last_test_status",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "encryption_tag",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "sharing_policy",
+          "type": "jsonb",
+          "default": "'{\"enabled\": false, \"approval_mode\": \"manual\", \"auto_approve_rules\": {\"allowed_models\": [], \"max_duration_days\": 0, \"max_tokens_per_day\": 0, \"allowed_capabilities\": [], \"max_requests_per_day\": 0}}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "folders",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "parent_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_sensitive_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_personal_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_project_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_episodic_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_low_confidence_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_untrusted_source_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_document_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_conversation_review",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "numeric",
+          "name": "minimum_auto_approval_confidence",
+          "type": "numeric",
+          "default": "0.950",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "require_trusted_assessment",
+          "type": "boolean",
+          "default": "true",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "memory_chunks",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "memory_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int4",
+          "name": "chunk_index",
+          "type": "integer",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "content",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int4",
+          "name": "token_estimate",
+          "type": "integer",
+          "default": "0",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "tsvector",
+          "name": "search_vector",
+          "type": "tsvector",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "ALWAYS"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "vector",
+          "name": "embedding",
+          "type": "USER-DEFINED",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "embedding_model",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "embedded_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "memory_events",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "int8",
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "identity": "YES",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "memory_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "actor",
+          "type": "text",
+          "default": "'system'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "details",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "memory_items",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "memory_type",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "content",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "summary",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "numeric",
+          "name": "confidence",
+          "type": "numeric",
+          "default": "0.8",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "status",
+          "type": "text",
+          "default": "'draft'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "source_type",
+          "type": "text",
+          "default": "'manual'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "source_note_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "source_ref",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "source_hash",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "provenance",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "tags",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "valid_from",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "valid_until",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "supersedes_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "created_by",
+          "type": "text",
+          "default": "'user'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_sensitive",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "auto_approval_reason",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "embedding_policy",
+          "type": "text",
+          "default": "'automatic'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "classification_status",
+          "type": "text",
+          "default": "'pending'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "classification_provider",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "classification_model",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "numeric",
+          "name": "classification_confidence",
+          "type": "numeric",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "classification_labels",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "classification_version",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "classification_checked_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "memory_links",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "source_memory_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "target_memory_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "relation",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "notes",
+      "schema": "public",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "folder_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "title",
+          "type": "text",
+          "default": "'Untitled'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "content",
+          "type": "text",
+          "default": "''::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "tags",
+          "type": "ARRAY",
+          "default": "'{}'::text[]",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_favorite",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_archived",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "tsvector",
+          "name": "search_vector",
+          "type": "tsvector",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "ALWAYS"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "buckets",
+      "schema": "storage",
+      "columns": [
+        {
+          "udt": "text",
+          "name": "id",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "owner",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "public",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "avif_autodetection",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "int8",
+          "name": "file_size_limit",
+          "type": "bigint",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "allowed_mime_types",
+          "type": "ARRAY",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "owner_id",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "buckettype",
+          "name": "type",
+          "type": "USER-DEFINED",
+          "default": "'STANDARD'::storage.buckettype",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "versioning_status",
+          "type": "text",
+          "default": "'DISABLED'::text",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "lifecycle_configuration",
+          "type": "jsonb",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "lifecycle_configuration_generation",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "table": "objects",
+      "schema": "storage",
+      "columns": [
+        {
+          "udt": "uuid",
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "bucket_id",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "uuid",
+          "name": "owner",
+          "type": "uuid",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "last_accessed_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "metadata",
+          "type": "jsonb",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "_text",
+          "name": "path_tokens",
+          "type": "ARRAY",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "ALWAYS"
+        },
+        {
+          "udt": "text",
+          "name": "version",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "text",
+          "name": "owner_id",
+          "type": "text",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "jsonb",
+          "name": "user_metadata",
+          "type": "jsonb",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "timestamptz",
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "NO",
+          "nullable": "YES",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_delete_marker",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        },
+        {
+          "udt": "bool",
+          "name": "is_versioned",
+          "type": "boolean",
+          "default": "false",
+          "identity": "NO",
+          "nullable": "NO",
+          "generated": "NEVER"
+        }
+      ],
+      "force_rls": false
+    }
+  ],
+  "buckets": [
+    {
+      "id": "jarvis-documents",
+      "name": "jarvis-documents",
+      "public": false,
+      "file_size_limit": 20971520,
+      "allowed_mime_types": [
+        "text/plain",
+        "text/markdown",
+        "text/csv",
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ]
+    },
+    {
+      "id": "vault-attachments",
+      "name": "vault-attachments",
+      "public": false,
+      "file_size_limit": 15728640,
+      "allowed_mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+        "application/pdf",
+        "text/plain"
+      ]
+    }
+  ],
+  "indexes": [
+    {
+      "name": "agent_activity_agent_token_id_idx",
+      "table": "agent_activity",
+      "schema": "public",
+      "definition": "CREATE INDEX agent_activity_agent_token_id_idx ON public.agent_activity USING btree (agent_token_id)"
+    },
+    {
+      "name": "agent_activity_pkey",
+      "table": "agent_activity",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX agent_activity_pkey ON public.agent_activity USING btree (id)"
+    },
+    {
+      "name": "agent_activity_user_created_idx",
+      "table": "agent_activity",
+      "schema": "public",
+      "definition": "CREATE INDEX agent_activity_user_created_idx ON public.agent_activity USING btree (user_id, created_at DESC)"
+    },
+    {
+      "name": "agent_approvals_agent_token_id_idx",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "CREATE INDEX agent_approvals_agent_token_id_idx ON public.agent_approvals USING btree (agent_token_id)"
+    },
+    {
+      "name": "agent_approvals_pkey",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX agent_approvals_pkey ON public.agent_approvals USING btree (id)"
+    },
+    {
+      "name": "agent_approvals_user_pending_idx",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "CREATE INDEX agent_approvals_user_pending_idx ON public.agent_approvals USING btree (user_id, created_at DESC) WHERE (status = 'pending'::text)"
+    },
+    {
+      "name": "agent_tokens_pkey",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX agent_tokens_pkey ON public.agent_tokens USING btree (id)"
+    },
+    {
+      "name": "agent_tokens_token_hash_key",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX agent_tokens_token_hash_key ON public.agent_tokens USING btree (token_hash)"
+    },
+    {
+      "name": "agent_tokens_user_active_idx",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "CREATE INDEX agent_tokens_user_active_idx ON public.agent_tokens USING btree (user_id, created_at DESC) WHERE (revoked_at IS NULL)"
+    },
+    {
+      "name": "ai_credential_grants_grantee_idx",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_credential_grants_grantee_idx ON public.ai_credential_grants USING btree (grantee_user_id, is_active, created_at DESC)"
+    },
+    {
+      "name": "ai_credential_grants_one_active_pair_idx",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_credential_grants_one_active_pair_idx ON public.ai_credential_grants USING btree (credential_id, grantee_user_id) WHERE (is_active = true)"
+    },
+    {
+      "name": "ai_credential_grants_owner_idx",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_credential_grants_owner_idx ON public.ai_credential_grants USING btree (owner_user_id, is_active, created_at DESC)"
+    },
+    {
+      "name": "ai_credential_grants_pkey",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_credential_grants_pkey ON public.ai_credential_grants USING btree (id)"
+    },
+    {
+      "name": "ai_credential_share_requests_one_pending_idx",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_credential_share_requests_one_pending_idx ON public.ai_credential_share_requests USING btree (credential_id, requester_user_id) WHERE (status = 'pending'::text)"
+    },
+    {
+      "name": "ai_credential_share_requests_owner_status_idx",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_credential_share_requests_owner_status_idx ON public.ai_credential_share_requests USING btree (owner_user_id, status, created_at DESC)"
+    },
+    {
+      "name": "ai_credential_share_requests_pkey",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_credential_share_requests_pkey ON public.ai_credential_share_requests USING btree (id)"
+    },
+    {
+      "name": "ai_credential_share_requests_requester_idx",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_credential_share_requests_requester_idx ON public.ai_credential_share_requests USING btree (requester_user_id, status, created_at DESC)"
+    },
+    {
+      "name": "ai_credential_usage_grant_created_idx",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_credential_usage_grant_created_idx ON public.ai_credential_usage USING btree (grant_id, created_at DESC)"
+    },
+    {
+      "name": "ai_credential_usage_owner_created_idx",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_credential_usage_owner_created_idx ON public.ai_credential_usage USING btree (owner_user_id, created_at DESC)"
+    },
+    {
+      "name": "ai_credential_usage_pkey",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_credential_usage_pkey ON public.ai_credential_usage USING btree (id)"
+    },
+    {
+      "name": "ai_model_routes_pkey",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_model_routes_pkey ON public.ai_model_routes USING btree (id)"
+    },
+    {
+      "name": "ai_model_routes_user_id_capability_key",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_model_routes_user_id_capability_key ON public.ai_model_routes USING btree (user_id, capability)"
+    },
+    {
+      "name": "ai_model_routes_user_idx",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_model_routes_user_idx ON public.ai_model_routes USING btree (user_id)"
+    },
+    {
+      "name": "ai_provider_credentials_pkey",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX ai_provider_credentials_pkey ON public.ai_provider_credentials USING btree (id)"
+    },
+    {
+      "name": "ai_provider_credentials_user_provider_idx",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "CREATE INDEX ai_provider_credentials_user_provider_idx ON public.ai_provider_credentials USING btree (user_id, provider, is_enabled, priority)"
+    },
+    {
+      "name": "folders_parent_id_idx",
+      "table": "folders",
+      "schema": "public",
+      "definition": "CREATE INDEX folders_parent_id_idx ON public.folders USING btree (parent_id)"
+    },
+    {
+      "name": "folders_pkey",
+      "table": "folders",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX folders_pkey ON public.folders USING btree (id)"
+    },
+    {
+      "name": "folders_user_id_parent_id_name_key",
+      "table": "folders",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX folders_user_id_parent_id_name_key ON public.folders USING btree (user_id, parent_id, name)"
+    },
+    {
+      "name": "memory_approval_settings_pkey",
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_approval_settings_pkey ON public.memory_approval_settings USING btree (user_id)"
+    },
+    {
+      "name": "memory_chunks_embedding_hnsw_idx",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_chunks_embedding_hnsw_idx ON public.memory_chunks USING hnsw (embedding vector_cosine_ops) WHERE (embedding IS NOT NULL)"
+    },
+    {
+      "name": "memory_chunks_memory_id_chunk_index_key",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_chunks_memory_id_chunk_index_key ON public.memory_chunks USING btree (memory_id, chunk_index)"
+    },
+    {
+      "name": "memory_chunks_owner_memory_idx",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_chunks_owner_memory_idx ON public.memory_chunks USING btree (user_id, memory_id)"
+    },
+    {
+      "name": "memory_chunks_pkey",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_chunks_pkey ON public.memory_chunks USING btree (id)"
+    },
+    {
+      "name": "memory_chunks_search_idx",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_chunks_search_idx ON public.memory_chunks USING gin (search_vector)"
+    },
+    {
+      "name": "memory_events_memory_id_idx",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_events_memory_id_idx ON public.memory_events USING btree (memory_id)"
+    },
+    {
+      "name": "memory_events_owner_time_idx",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_events_owner_time_idx ON public.memory_events USING btree (user_id, created_at DESC)"
+    },
+    {
+      "name": "memory_events_pkey",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_events_pkey ON public.memory_events USING btree (id)"
+    },
+    {
+      "name": "memory_items_classification_status_idx",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_items_classification_status_idx ON public.memory_items USING btree (user_id, classification_status, created_at DESC)"
+    },
+    {
+      "name": "memory_items_owner_status_idx",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_items_owner_status_idx ON public.memory_items USING btree (user_id, status, updated_at DESC)"
+    },
+    {
+      "name": "memory_items_owner_type_idx",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_items_owner_type_idx ON public.memory_items USING btree (user_id, memory_type, status)"
+    },
+    {
+      "name": "memory_items_pkey",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_items_pkey ON public.memory_items USING btree (id)"
+    },
+    {
+      "name": "memory_items_source_note_id_idx",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_items_source_note_id_idx ON public.memory_items USING btree (source_note_id)"
+    },
+    {
+      "name": "memory_items_supersedes_id_idx",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_items_supersedes_id_idx ON public.memory_items USING btree (supersedes_id)"
+    },
+    {
+      "name": "memory_items_tags_idx",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_items_tags_idx ON public.memory_items USING gin (tags)"
+    },
+    {
+      "name": "memory_links_pkey",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_links_pkey ON public.memory_links USING btree (id)"
+    },
+    {
+      "name": "memory_links_source_idx",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_links_source_idx ON public.memory_links USING btree (user_id, source_memory_id)"
+    },
+    {
+      "name": "memory_links_source_memory_id_idx",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_links_source_memory_id_idx ON public.memory_links USING btree (source_memory_id)"
+    },
+    {
+      "name": "memory_links_target_idx",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_links_target_idx ON public.memory_links USING btree (user_id, target_memory_id)"
+    },
+    {
+      "name": "memory_links_target_memory_id_idx",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CREATE INDEX memory_links_target_memory_id_idx ON public.memory_links USING btree (target_memory_id)"
+    },
+    {
+      "name": "memory_links_user_id_source_memory_id_target_memory_id_rela_key",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX memory_links_user_id_source_memory_id_target_memory_id_rela_key ON public.memory_links USING btree (user_id, source_memory_id, target_memory_id, relation)"
+    },
+    {
+      "name": "notes_folder_id_idx",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE INDEX notes_folder_id_idx ON public.notes USING btree (folder_id)"
+    },
+    {
+      "name": "notes_pkey",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE UNIQUE INDEX notes_pkey ON public.notes USING btree (id)"
+    },
+    {
+      "name": "notes_search_vector_idx",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE INDEX notes_search_vector_idx ON public.notes USING gin (search_vector)"
+    },
+    {
+      "name": "notes_tags_idx",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE INDEX notes_tags_idx ON public.notes USING gin (tags)"
+    },
+    {
+      "name": "notes_user_folder_idx",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE INDEX notes_user_folder_idx ON public.notes USING btree (user_id, folder_id)"
+    },
+    {
+      "name": "notes_user_updated_idx",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE INDEX notes_user_updated_idx ON public.notes USING btree (user_id, updated_at DESC)"
+    }
+  ],
+  "schemas": [
+    "auth",
+    "extensions",
+    "public",
+    "storage",
+    "supabase_migrations"
+  ],
+  "policies": [
+    {
+      "name": "Users view their own agent activity",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "agent_activity",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "Users decide their own pending agent approvals",
+      "check": "((( SELECT auth.uid() AS uid) = user_id) AND (status = ANY (ARRAY['approved'::text, 'rejected'::text])))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "agent_approvals",
+      "using": "((( SELECT auth.uid() AS uid) = user_id) AND (status = 'pending'::text) AND (expires_at > now()))",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "Users view their own agent approvals",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "agent_approvals",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "Users create their own agent tokens",
+      "check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "agent_tokens",
+      "using": null,
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "Users revoke their own agent tokens",
+      "check": "((( SELECT auth.uid() AS uid) = user_id) AND (revoked_at IS NOT NULL))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "agent_tokens",
+      "using": "((( SELECT auth.uid() AS uid) = user_id) AND (revoked_at IS NULL))",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "Users view their own agent tokens",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "agent_tokens",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "Users manage their own folders",
+      "check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "folders",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "ALL"
+    },
+    {
+      "name": "memory_approval_settings_owner_insert",
+      "check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_approval_settings",
+      "using": null,
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "memory_approval_settings_owner_select",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_approval_settings",
+      "using": "(user_id = ( SELECT auth.uid() AS uid))",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "memory_approval_settings_owner_update",
+      "check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_approval_settings",
+      "using": "(user_id = ( SELECT auth.uid() AS uid))",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "memory_chunks_owner_all",
+      "check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_chunks",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "ALL"
+    },
+    {
+      "name": "memory_events_owner_insert",
+      "check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_events",
+      "using": null,
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "memory_events_owner_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_events",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "memory_items_owner_all",
+      "check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_items",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "ALL"
+    },
+    {
+      "name": "memory_links_owner_all",
+      "check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "memory_links",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "ALL"
+    },
+    {
+      "name": "Users manage their own notes",
+      "check": "((( SELECT auth.uid() AS uid) = user_id) AND ((folder_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM folders f\n  WHERE ((f.id = notes.folder_id) AND (f.user_id = ( SELECT auth.uid() AS uid)))))))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "notes",
+      "using": "(( SELECT auth.uid() AS uid) = user_id)",
+      "schema": "public",
+      "command": "ALL"
+    },
+    {
+      "name": "Users access own vault attachments",
+      "check": "((bucket_id = 'vault-attachments'::text) AND ((storage.foldername(name))[1] = ( SELECT (auth.uid())::text AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "objects",
+      "using": "((bucket_id = 'vault-attachments'::text) AND ((storage.foldername(name))[1] = ( SELECT (auth.uid())::text AS uid)))",
+      "schema": "storage",
+      "command": "ALL"
+    },
+    {
+      "name": "jarvis_documents_owner_delete",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "objects",
+      "using": "((bucket_id = 'jarvis-documents'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+      "schema": "storage",
+      "command": "DELETE"
+    },
+    {
+      "name": "jarvis_documents_owner_insert",
+      "check": "((bucket_id = 'jarvis-documents'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "objects",
+      "using": null,
+      "schema": "storage",
+      "command": "INSERT"
+    },
+    {
+      "name": "jarvis_documents_owner_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "objects",
+      "using": "((bucket_id = 'jarvis-documents'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+      "schema": "storage",
+      "command": "SELECT"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "folders_set_updated_at",
+      "table": "folders",
+      "schema": "public",
+      "definition": "CREATE TRIGGER folders_set_updated_at BEFORE UPDATE ON public.folders FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "name": "memory_items_event_log",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE TRIGGER memory_items_event_log AFTER INSERT OR DELETE OR UPDATE ON public.memory_items FOR EACH ROW EXECUTE FUNCTION memory_log_event()"
+    },
+    {
+      "name": "memory_items_sync_chunks",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE TRIGGER memory_items_sync_chunks AFTER INSERT OR UPDATE OF content ON public.memory_items FOR EACH ROW EXECUTE FUNCTION memory_sync_chunks()"
+    },
+    {
+      "name": "memory_items_touch_updated_at",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CREATE TRIGGER memory_items_touch_updated_at BEFORE UPDATE ON public.memory_items FOR EACH ROW EXECUTE FUNCTION memory_touch_updated_at()"
+    },
+    {
+      "name": "notes_set_updated_at",
+      "table": "notes",
+      "schema": "public",
+      "definition": "CREATE TRIGGER notes_set_updated_at BEFORE UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    }
+  ],
+  "functions": [
+    {
+      "name": "mcp_resource_audience_hook",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.mcp_resource_audience_hook(event jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  claims jsonb;\nbegin\n  claims := event->'claims';\n  if claims ? 'client_id' then\n    claims := jsonb_set(\n      claims,\n      '{aud}',\n      jsonb_build_array(\n        'authenticated',\n        'https://obsidiant-vault-git-main-ghassaidien03-5526s-projects.vercel.app/api/mcp'\n      ),\n      true\n    );\n    event := jsonb_set(event, '{claims}', claims, true);\n  end if;\n  return event;\nend;\n$function$\n",
+      "identity_args": "event jsonb"
+    },
+    {
+      "name": "memory_log_event",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.memory_log_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare ev text;\nbegin\n if TG_OP='INSERT' then ev:='created';\n elsif TG_OP='DELETE' then\n  insert into public.memory_events(user_id,memory_id,event_type,actor,details) values(old.user_id,old.id,'deleted','system',jsonb_build_object('title',old.title)); return old;\n else\n  ev:=case when old.status is distinct from new.status and new.status='archived' then 'archived'\n   when old.status is distinct from new.status and new.status='active' then 'restored'\n   when old.status is distinct from new.status and new.status='superseded' then 'superseded' else 'updated' end;\n end if;\n insert into public.memory_events(user_id,memory_id,event_type,actor,details)\n values(new.user_id,new.id,ev,case when auth.uid() is not null then 'user' else 'system' end,jsonb_build_object('title',new.title,'status',new.status));\n return new;\nend; $function$\n",
+      "identity_args": ""
+    },
+    {
+      "name": "memory_sync_chunks",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.memory_sync_chunks()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare part text; idx integer := 0; start_at integer := 1;\nbegin\n delete from public.memory_chunks where memory_id = new.id and user_id = new.user_id;\n while start_at <= char_length(new.content) loop\n   part := substr(new.content, start_at, 4000);\n   insert into public.memory_chunks(user_id,memory_id,chunk_index,content,token_estimate)\n   values(new.user_id,new.id,idx,part,greatest(1,ceil(char_length(part)::numeric/4)::integer));\n   idx := idx + 1; start_at := start_at + 4000;\n end loop;\n return new;\nend; $function$\n",
+      "identity_args": ""
+    },
+    {
+      "name": "memory_touch_updated_at",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.memory_touch_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin new.updated_at=now(); return new; end; $function$\n",
+      "identity_args": ""
+    },
+    {
+      "name": "reserve_ai_credential_usage",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.reserve_ai_credential_usage(p_grant_id uuid, p_requester_user_id uuid, p_capability text, p_model text, p_reserved_tokens bigint)\n RETURNS TABLE(status text, usage_id bigint)\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_grant public.ai_credential_grants%rowtype;\n  v_requests bigint;\n  v_tokens bigint;\n  v_usage_id bigint;\nbegin\n  perform pg_advisory_xact_lock(hashtextextended(p_grant_id::text, 0));\n  select * into v_grant\n  from public.ai_credential_grants\n  where id = p_grant_id and grantee_user_id = p_requester_user_id\n    and is_active = true and (expires_at is null or expires_at > now());\n  if not found or not (p_capability = any(v_grant.allowed_capabilities))\n     or not (p_model = any(v_grant.allowed_models)) then\n    return query select 'not_allowed'::text, null::bigint; return;\n  end if;\n  select count(*), coalesce(sum(coalesce(request_tokens,0)+coalesce(response_tokens,0)),0)\n    into v_requests,v_tokens\n  from public.ai_credential_usage\n  where grant_id=p_grant_id and created_at >= now()-interval '24 hours';\n  if v_grant.max_requests_per_day is not null and v_requests >= v_grant.max_requests_per_day then\n    return query select 'request_limit'::text,null::bigint; return;\n  end if;\n  if v_grant.max_tokens_per_day is not null\n     and v_tokens + greatest(p_reserved_tokens,0) > v_grant.max_tokens_per_day then\n    return query select 'token_limit'::text,null::bigint; return;\n  end if;\n  insert into public.ai_credential_usage(grant_id,credential_id,owner_user_id,requester_user_id,capability,model,request_tokens,response_tokens,outcome)\n  values(v_grant.id,v_grant.credential_id,v_grant.owner_user_id,p_requester_user_id,p_capability,p_model,greatest(p_reserved_tokens,0),0,'pending')\n  returning id into v_usage_id;\n  return query select 'reserved'::text,v_usage_id;\nend;\n$function$\n",
+      "identity_args": "p_grant_id uuid, p_requester_user_id uuid, p_capability text, p_model text, p_reserved_tokens bigint"
+    },
+    {
+      "name": "search_memory_items",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.search_memory_items(p_user_id uuid, p_query text, p_memory_type text DEFAULT NULL::text, p_limit integer DEFAULT 20)\n RETURNS TABLE(id uuid, memory_type text, title text, content text, summary text, confidence numeric, status text, source_type text, source_note_id uuid, source_ref text, tags text[], metadata jsonb, updated_at timestamp with time zone, rank real)\n LANGUAGE sql\n STABLE\n SET search_path TO ''\nAS $function$\n select m.id,m.memory_type,m.title,m.content,m.summary,m.confidence,m.status,m.source_type,m.source_note_id,m.source_ref,m.tags,m.metadata,m.updated_at,\n greatest(ts_rank(to_tsvector('simple'::regconfig,coalesce(m.title,'')||' '||coalesce(m.content,'')||' '||coalesce(array_to_string(m.tags,' '),'')),websearch_to_tsquery('simple'::regconfig,p_query)),\n coalesce(max(ts_rank(c.search_vector,websearch_to_tsquery('simple'::regconfig,p_query))),0))::real\n from public.memory_items m left join public.memory_chunks c on c.memory_id=m.id and c.user_id=p_user_id\n where m.user_id=p_user_id and m.status='active' and (p_memory_type is null or m.memory_type=p_memory_type)\n and (p_query='' or to_tsvector('simple'::regconfig,coalesce(m.title,'')||' '||coalesce(m.content,'')||' '||coalesce(array_to_string(m.tags,' '),'')) @@ websearch_to_tsquery('simple'::regconfig,p_query) or c.search_vector @@ websearch_to_tsquery('simple'::regconfig,p_query))\n group by m.id order by 14 desc,m.updated_at desc limit least(greatest(p_limit,1),100);\n$function$\n",
+      "identity_args": "p_user_id uuid, p_query text, p_memory_type text, p_limit integer"
+    },
+    {
+      "name": "search_memory_semantic",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.search_memory_semantic(p_user_id uuid, p_query_embedding vector, p_embedding_model text, p_memory_type text DEFAULT NULL::text, p_limit integer DEFAULT 20, p_min_similarity real DEFAULT 0.20)\n RETURNS TABLE(id uuid, memory_type text, title text, content text, summary text, confidence numeric, status text, source_type text, source_note_id uuid, source_ref text, tags text[], metadata jsonb, updated_at timestamp with time zone, similarity real)\n LANGUAGE sql\n STABLE\n SET search_path TO ''\nAS $function$\n select m.id,m.memory_type,m.title,m.content,m.summary,m.confidence,m.status,m.source_type,m.source_note_id,m.source_ref,m.tags,m.metadata,m.updated_at,\n max((1-(c.embedding OPERATOR(extensions.<=>) p_query_embedding))::real) as similarity\n from public.memory_chunks c join public.memory_items m on m.id=c.memory_id and m.user_id=c.user_id\n where c.user_id=p_user_id and m.user_id=p_user_id and m.status='active'\n and c.embedding is not null and c.embedding_model=p_embedding_model\n and (p_memory_type is null or m.memory_type=p_memory_type)\n group by m.id\n having max((1-(c.embedding OPERATOR(extensions.<=>) p_query_embedding))::real)>=p_min_similarity\n order by similarity desc,m.updated_at desc limit least(greatest(p_limit,1),100);\n$function$\n",
+      "identity_args": "p_user_id uuid, p_query_embedding vector, p_embedding_model text, p_memory_type text, p_limit integer, p_min_similarity real"
+    },
+    {
+      "name": "set_updated_at",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n  new.updated_at = now();\n  return new;\nend;\n$function$\n",
+      "identity_args": ""
+    }
+  ],
+  "extensions": [
+    {
+      "name": "pg_stat_statements",
+      "schema": "extensions",
+      "version": "1.11"
+    },
+    {
+      "name": "pgcrypto",
+      "schema": "extensions",
+      "version": "1.3"
+    },
+    {
+      "name": "plpgsql",
+      "schema": "pg_catalog",
+      "version": "1.0"
+    },
+    {
+      "name": "supabase_vault",
+      "schema": "vault",
+      "version": "0.3.2"
+    },
+    {
+      "name": "uuid-ossp",
+      "schema": "extensions",
+      "version": "1.1"
+    },
+    {
+      "name": "vector",
+      "schema": "extensions",
+      "version": "0.8.2"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "agent_activity_agent_token_id_fkey",
+      "type": "f",
+      "table": "agent_activity",
+      "schema": "public",
+      "definition": "FOREIGN KEY (agent_token_id) REFERENCES agent_tokens(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "agent_activity_pkey",
+      "type": "p",
+      "table": "agent_activity",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "agent_activity_user_id_fkey",
+      "type": "f",
+      "table": "agent_activity",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "agent_approvals_action_type_check",
+      "type": "c",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "CHECK ((action_type = ANY (ARRAY['delete_note'::text, 'delete_folder'::text])))"
+    },
+    {
+      "name": "agent_approvals_agent_token_id_fkey",
+      "type": "f",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "FOREIGN KEY (agent_token_id) REFERENCES agent_tokens(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "agent_approvals_pkey",
+      "type": "p",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "agent_approvals_status_check",
+      "type": "c",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'executed'::text, 'expired'::text])))"
+    },
+    {
+      "name": "agent_approvals_user_id_fkey",
+      "type": "f",
+      "table": "agent_approvals",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "agent_tokens_name_check",
+      "type": "c",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "CHECK (((char_length(TRIM(BOTH FROM name)) >= 1) AND (char_length(TRIM(BOTH FROM name)) <= 80)))"
+    },
+    {
+      "name": "agent_tokens_pkey",
+      "type": "p",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "agent_tokens_token_hash_key",
+      "type": "u",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "name": "agent_tokens_user_id_fkey",
+      "type": "f",
+      "table": "agent_tokens",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_grants_capabilities_check",
+      "type": "c",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CHECK ((allowed_capabilities <@ ARRAY['reasoning'::text, 'classification'::text, 'embeddings'::text, 'speech_to_text'::text, 'text_to_speech'::text]))"
+    },
+    {
+      "name": "ai_credential_grants_credential_id_fkey",
+      "type": "f",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "FOREIGN KEY (credential_id) REFERENCES ai_provider_credentials(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_grants_distinct_users",
+      "type": "c",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CHECK ((owner_user_id <> grantee_user_id))"
+    },
+    {
+      "name": "ai_credential_grants_grantee_user_id_fkey",
+      "type": "f",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "FOREIGN KEY (grantee_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_grants_owner_user_id_fkey",
+      "type": "f",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_grants_pkey",
+      "type": "p",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ai_credential_grants_positive_limits",
+      "type": "c",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "CHECK ((((max_requests_per_day IS NULL) OR (max_requests_per_day > 0)) AND ((max_tokens_per_day IS NULL) OR (max_tokens_per_day > 0))))"
+    },
+    {
+      "name": "ai_credential_grants_source_request_id_fkey",
+      "type": "f",
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "definition": "FOREIGN KEY (source_request_id) REFERENCES ai_credential_share_requests(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "ai_credential_share_requests_capabilities_check",
+      "type": "c",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CHECK ((requested_capabilities <@ ARRAY['reasoning'::text, 'classification'::text, 'embeddings'::text, 'speech_to_text'::text, 'text_to_speech'::text]))"
+    },
+    {
+      "name": "ai_credential_share_requests_credential_id_fkey",
+      "type": "f",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "FOREIGN KEY (credential_id) REFERENCES ai_provider_credentials(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_share_requests_distinct_users",
+      "type": "c",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CHECK ((owner_user_id <> requester_user_id))"
+    },
+    {
+      "name": "ai_credential_share_requests_owner_user_id_fkey",
+      "type": "f",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_share_requests_pkey",
+      "type": "p",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ai_credential_share_requests_positive_limits",
+      "type": "c",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CHECK ((((requested_max_requests_per_day IS NULL) OR (requested_max_requests_per_day > 0)) AND ((requested_max_tokens_per_day IS NULL) OR (requested_max_tokens_per_day > 0))))"
+    },
+    {
+      "name": "ai_credential_share_requests_requester_user_id_fkey",
+      "type": "f",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "FOREIGN KEY (requester_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_share_requests_status_check",
+      "type": "c",
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text, 'expired'::text])))"
+    },
+    {
+      "name": "ai_credential_usage_capability_check",
+      "type": "c",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "CHECK ((capability = ANY (ARRAY['reasoning'::text, 'classification'::text, 'embeddings'::text, 'speech_to_text'::text, 'text_to_speech'::text])))"
+    },
+    {
+      "name": "ai_credential_usage_credential_id_fkey",
+      "type": "f",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "FOREIGN KEY (credential_id) REFERENCES ai_provider_credentials(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_usage_grant_id_fkey",
+      "type": "f",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "FOREIGN KEY (grant_id) REFERENCES ai_credential_grants(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_usage_outcome_check",
+      "type": "c",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "CHECK ((outcome = ANY (ARRAY['success'::text, 'provider_error'::text, 'quota_denied'::text])))"
+    },
+    {
+      "name": "ai_credential_usage_owner_user_id_fkey",
+      "type": "f",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_credential_usage_pkey",
+      "type": "p",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ai_credential_usage_requester_user_id_fkey",
+      "type": "f",
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "definition": "FOREIGN KEY (requester_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_model_routes_capability_check",
+      "type": "c",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "CHECK ((capability = ANY (ARRAY['reasoning'::text, 'classification'::text, 'embeddings'::text, 'speech_to_text'::text, 'text_to_speech'::text])))"
+    },
+    {
+      "name": "ai_model_routes_fallback_chain_check",
+      "type": "c",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "CHECK ((jsonb_typeof(fallback_chain) = 'array'::text))"
+    },
+    {
+      "name": "ai_model_routes_pkey",
+      "type": "p",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ai_model_routes_primary_credential_id_fkey",
+      "type": "f",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "FOREIGN KEY (primary_credential_id) REFERENCES ai_provider_credentials(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_model_routes_primary_model_check",
+      "type": "c",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "CHECK (((char_length(primary_model) >= 1) AND (char_length(primary_model) <= 200)))"
+    },
+    {
+      "name": "ai_model_routes_user_id_capability_key",
+      "type": "u",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "UNIQUE (user_id, capability)"
+    },
+    {
+      "name": "ai_model_routes_user_id_fkey",
+      "type": "f",
+      "table": "ai_model_routes",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ai_provider_credentials_label_check",
+      "type": "c",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "CHECK (((char_length(label) >= 1) AND (char_length(label) <= 100)))"
+    },
+    {
+      "name": "ai_provider_credentials_last_test_status_check",
+      "type": "c",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "CHECK (((last_test_status IS NULL) OR (last_test_status = ANY (ARRAY['success'::text, 'failed'::text]))))"
+    },
+    {
+      "name": "ai_provider_credentials_pkey",
+      "type": "p",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ai_provider_credentials_provider_check",
+      "type": "c",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "CHECK ((provider = ANY (ARRAY['openrouter'::text, 'gemini'::text, 'groq'::text, 'cloudflare'::text, 'openai-compatible'::text])))"
+    },
+    {
+      "name": "ai_provider_credentials_sharing_policy_check",
+      "type": "c",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "CHECK (((jsonb_typeof(sharing_policy) = 'object'::text) AND (sharing_policy ? 'enabled'::text) AND (jsonb_typeof((sharing_policy -> 'enabled'::text)) = 'boolean'::text) AND ((sharing_policy ->> 'approval_mode'::text) = ANY (ARRAY['manual'::text, 'automatic'::text, 'both'::text]))))"
+    },
+    {
+      "name": "ai_provider_credentials_user_id_fkey",
+      "type": "f",
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "folders_name_check",
+      "type": "c",
+      "table": "folders",
+      "schema": "public",
+      "definition": "CHECK (((char_length(TRIM(BOTH FROM name)) >= 1) AND (char_length(TRIM(BOTH FROM name)) <= 80)))"
+    },
+    {
+      "name": "folders_parent_id_fkey",
+      "type": "f",
+      "table": "folders",
+      "schema": "public",
+      "definition": "FOREIGN KEY (parent_id) REFERENCES folders(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "folders_pkey",
+      "type": "p",
+      "table": "folders",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "folders_user_id_fkey",
+      "type": "f",
+      "table": "folders",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "folders_user_id_parent_id_name_key",
+      "type": "u",
+      "table": "folders",
+      "schema": "public",
+      "definition": "UNIQUE (user_id, parent_id, name)"
+    },
+    {
+      "name": "memory_approval_settings_minimum_auto_approval_confidence_check",
+      "type": "c",
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "definition": "CHECK (((minimum_auto_approval_confidence >= (0)::numeric) AND (minimum_auto_approval_confidence <= (1)::numeric)))"
+    },
+    {
+      "name": "memory_approval_settings_pkey",
+      "type": "p",
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "memory_approval_settings_user_id_fkey",
+      "type": "f",
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_chunks_chunk_index_check",
+      "type": "c",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CHECK ((chunk_index >= 0))"
+    },
+    {
+      "name": "memory_chunks_content_check",
+      "type": "c",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CHECK (((char_length(content) >= 1) AND (char_length(content) <= 12000)))"
+    },
+    {
+      "name": "memory_chunks_memory_id_chunk_index_key",
+      "type": "u",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "UNIQUE (memory_id, chunk_index)"
+    },
+    {
+      "name": "memory_chunks_memory_id_fkey",
+      "type": "f",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "FOREIGN KEY (memory_id) REFERENCES memory_items(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_chunks_pkey",
+      "type": "p",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "memory_chunks_token_estimate_check",
+      "type": "c",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "CHECK ((token_estimate >= 0))"
+    },
+    {
+      "name": "memory_chunks_user_id_fkey",
+      "type": "f",
+      "table": "memory_chunks",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_events_actor_check",
+      "type": "c",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "CHECK ((actor = ANY (ARRAY['user'::text, 'agent'::text, 'system'::text])))"
+    },
+    {
+      "name": "memory_events_event_type_check",
+      "type": "c",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "CHECK ((event_type = ANY (ARRAY['created'::text, 'updated'::text, 'reviewed'::text, 'superseded'::text, 'archived'::text, 'restored'::text, 'deleted'::text, 'linked'::text])))"
+    },
+    {
+      "name": "memory_events_memory_id_fkey",
+      "type": "f",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "FOREIGN KEY (memory_id) REFERENCES memory_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "memory_events_pkey",
+      "type": "p",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "memory_events_user_id_fkey",
+      "type": "f",
+      "table": "memory_events",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_items_classification_status_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK ((classification_status = ANY (ARRAY['pending'::text, 'complete'::text, 'unavailable'::text, 'failed'::text])))"
+    },
+    {
+      "name": "memory_items_confidence_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric)))"
+    },
+    {
+      "name": "memory_items_content_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK (((char_length(content) >= 1) AND (char_length(content) <= 100000)))"
+    },
+    {
+      "name": "memory_items_created_by_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK ((created_by = ANY (ARRAY['user'::text, 'agent'::text, 'system'::text])))"
+    },
+    {
+      "name": "memory_items_embedding_policy_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK ((embedding_policy = ANY (ARRAY['automatic'::text, 'manual'::text])))"
+    },
+    {
+      "name": "memory_items_memory_type_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK ((memory_type = ANY (ARRAY['personal'::text, 'knowledge'::text, 'project'::text, 'episodic'::text, 'operational'::text])))"
+    },
+    {
+      "name": "memory_items_pkey",
+      "type": "p",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "memory_items_source_note_id_fkey",
+      "type": "f",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "FOREIGN KEY (source_note_id) REFERENCES notes(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "memory_items_source_type_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK ((source_type = ANY (ARRAY['manual'::text, 'note'::text, 'conversation'::text, 'document'::text, 'agent'::text, 'system'::text])))"
+    },
+    {
+      "name": "memory_items_status_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'active'::text, 'superseded'::text, 'archived'::text])))"
+    },
+    {
+      "name": "memory_items_supersedes_id_fkey",
+      "type": "f",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "FOREIGN KEY (supersedes_id) REFERENCES memory_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "memory_items_title_check",
+      "type": "c",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 240)))"
+    },
+    {
+      "name": "memory_items_user_id_fkey",
+      "type": "f",
+      "table": "memory_items",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_links_check",
+      "type": "c",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CHECK ((source_memory_id <> target_memory_id))"
+    },
+    {
+      "name": "memory_links_pkey",
+      "type": "p",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "memory_links_relation_check",
+      "type": "c",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "CHECK ((relation = ANY (ARRAY['related'::text, 'supports'::text, 'contradicts'::text, 'supersedes'::text, 'derived_from'::text, 'part_of'::text])))"
+    },
+    {
+      "name": "memory_links_source_memory_id_fkey",
+      "type": "f",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "FOREIGN KEY (source_memory_id) REFERENCES memory_items(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_links_target_memory_id_fkey",
+      "type": "f",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "FOREIGN KEY (target_memory_id) REFERENCES memory_items(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_links_user_id_fkey",
+      "type": "f",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "memory_links_user_id_source_memory_id_target_memory_id_rela_key",
+      "type": "u",
+      "table": "memory_links",
+      "schema": "public",
+      "definition": "UNIQUE (user_id, source_memory_id, target_memory_id, relation)"
+    },
+    {
+      "name": "notes_folder_id_fkey",
+      "type": "f",
+      "table": "notes",
+      "schema": "public",
+      "definition": "FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "notes_pkey",
+      "type": "p",
+      "table": "notes",
+      "schema": "public",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "notes_user_id_fkey",
+      "type": "f",
+      "table": "notes",
+      "schema": "public",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    }
+  ],
+  "table_grants": [
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "agent_activity",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "agent_approvals",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "agent_tokens",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_credential_grants",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_credential_share_requests",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_credential_usage",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_model_routes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "ai_provider_credentials",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "folders",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_approval_settings",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_chunks",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_events",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_items",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "memory_links",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "anon",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "authenticated",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "postgres",
+      "grantable": "YES",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "notes",
+      "schema": "public",
+      "grantee": "service_role",
+      "grantable": "NO",
+      "privilege": "UPDATE"
+    }
+  ],
+  "postgres_version": "17.12",
+  "migration_history": [
+    {
+      "name": "create_private_vault_schema",
+      "version": "20261205224530"
+    },
+    {
+      "name": "enforce_folder_ownership_for_notes",
+      "version": "20261205224804"
+    },
+    {
+      "name": "index_vault_relationships",
+      "version": "20261205224819"
+    },
+    {
+      "name": "create_agent_access",
+      "version": "20261206000100"
+    },
+    {
+      "name": "create_memory_engine",
+      "version": "20261206003048"
+    },
+    {
+      "name": "add_vector_memory_search",
+      "version": "20261208192808"
+    },
+    {
+      "name": "hybrid_memory_and_private_documents",
+      "version": "20261208194408"
+    },
+    {
+      "name": "per_rule_memory_approval_settings",
+      "version": "20261208201257"
+    },
+    {
+      "name": "add_trusted_assessment_approval_rule",
+      "version": "20261208201339"
+    },
+    {
+      "name": "memory_classification_metadata",
+      "version": "20261208202345"
+    },
+    {
+      "name": "ai_provider_vault_and_model_routes",
+      "version": "20261208205816"
+    },
+    {
+      "name": "ai_credential_sharing",
+      "version": "20261208215923"
+    },
+    {
+      "name": "atomic_ai_credential_usage",
+      "version": "20261208230227"
+    }
+  ]
+}

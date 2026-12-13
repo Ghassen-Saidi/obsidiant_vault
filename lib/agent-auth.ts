@@ -97,22 +97,24 @@ export async function verifyAgentToken(token?: string): Promise<AgentIdentity | 
 }
 
 export async function recordAgentActivity(
-  userId: string,
-  tokenId: string | null,
+  identity: AgentIdentity,
   action: string,
   targetType?: string,
   targetId?: string,
   details: Record<string, unknown> = {},
 ) {
   const admin = getAgentAdminClient();
-  await admin.from("agent_activity").insert({
-    user_id: userId,
-    agent_token_id: tokenId,
+  const { error } = await admin.from("agent_activity").insert({
+    user_id: identity.user_id,
+    agent_token_id: identity.id,
+    client_id: identity.client_id ?? null,
     action,
     target_type: targetType ?? null,
     target_id: targetId ?? null,
     details,
   });
+  // Logged, not thrown: a failed audit write must not hide a completed change from the agent.
+  if (error) console.error("agent_activity insert failed:", error.message);
 }
 
 export function requireAgentScope(identity: AgentIdentity, scope: "vault:read" | "vault:write") {
