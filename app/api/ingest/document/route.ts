@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import mammoth from "mammoth";
 import { randomUUID } from "node:crypto";
-import { ingestMemoryText, embedMemoryChunks } from "@/lib/ai/memory";
+import { ingestMemoryText } from "@/lib/ai/memory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,17 +68,11 @@ export async function POST(request: Request) {
         tags: ["uploaded-document", filename.split(".").pop() || "file"],
       });
 
-      // Keep the stored file and memory if optional embedding fails; report the failure for retry.
-      let embedding: unknown;
-      try {
-        embedding = await embedMemoryChunks(db, auth.user.id, memory.id);
-      } catch (error) {
-        embedding = { configured: true, embedded: 0, error: error instanceof Error ? error.message : "Embedding failed." };
-      }
-
+      // Persist file and memory before vector indexing. Embedding is handled by
+      // /api/memory/embed-pending so ingestion does not wait on model providers.
       return Response.json({
         success: true, memory, document: { filename: file.name, mimeType: mime, bytes: file.size, extractedChars: text.length, storage: "private" },
-        embedding,
+        embedding: { pending: true, embedded: 0, reason: "Saved; indexing will run separately." },
         review: memory.status === "draft" ? "Document is awaiting approval under your configured rules." : "Document was activated because all configured approval requirements passed.",
       }, { status: 201 });
     } catch (error) {
