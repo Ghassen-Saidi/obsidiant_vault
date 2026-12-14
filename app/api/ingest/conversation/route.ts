@@ -1,13 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { ingestMemoryText, embedMemoryChunks } from "@/lib/ai/memory";
-import { embeddingConfig } from "@/lib/ai/embeddings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
     if (!token) return Response.json({ error: "Sign in required." }, { status: 401 });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -33,10 +32,16 @@ export async function POST(request: Request) {
       sourceType: "conversation", sourceRef: body.conversationRef?.slice(0, 2000),
       isSensitive: body.isSensitive === true, tags: body.tags ?? ["conversation-capture"],
     });
-    const config = embeddingConfig();
-    const embedding = config.configured
-      ? await embedMemoryChunks(db, auth.user.id, memory.id)
-      : { configured: false, embedded: 0, reason: "Embedding credentials have not been configured." };
+
+    // Resolve the authenticated user's saved embeddings route inside embedMemoryChunks.
+    // Do not gate this on global environment variables: user-owned credentials are stored in the Vault.
+    let embedding: unknown;
+    try {
+      embedding = await embedMemoryChunks(db, auth.user.id, memory.id);
+    } catch (error) {
+      embedding = { configured: true, embedded: 0, error: error instanceof Error ? error.message : "Embedding failed." };
+    }
+
     return Response.json({
       success: true, memory, embedding,
       review: memory.status === "draft" ? "Conversation memory is awaiting approval under your configured rules." : "Conversation memory was activated because all configured approval requirements passed.",
