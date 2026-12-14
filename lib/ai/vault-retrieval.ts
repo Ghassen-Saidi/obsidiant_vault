@@ -18,6 +18,18 @@ const MAX_NOTE_RESULTS = 5;
 const MAX_MEMORY_RESULTS = 8;
 const MAX_SOURCE_CHARS = 4200;
 
+function noteQueryTokens(query: string) {
+  const stop = new Set([
+    "the","and","for","with","from","that","this","what","when","where","who","why","how","are","was","were","have","has","had","does","did","can","could","would","should","about","into","your","you","me","my",
+    "les","des","une","un","dans","pour","avec","sur","est","sont","qui","que","quoi","comment","quand","mon","ma","mes","ton","ta","tes",
+    "شنوة","شنو","كيفاش","وقتاش","علاش","وين","هذا","هذي","اللي","من","في","على","الى","إلى","مع","عن"
+  ]);
+  return [...new Set((query.toLocaleLowerCase().match(/[\\p{L}\\p{N}_-]{3,}/gu) ?? [])
+    .filter(token => !stop.has(token))
+    .map(token => token.slice(0, 40)))]
+    .slice(0, 6);
+}
+
 function cleanContent(value: unknown) {
   return typeof value === "string" ? value.slice(0, MAX_SOURCE_CHARS) : "";
 }
@@ -39,22 +51,50 @@ export async function retrieveVaultSources(
 
   // Ordinary Vault notes are user-authored content, separate from the memory approval queue.
   try {
-    const { data, error } = await db.from("notes")
+    const base = () => db.from("notes")
       .select("id,title,content,tags,updated_at")
       .eq("user_id", userId)
-      .eq("is_archived", false)
+      .eq("is_archived", false);
+    const { data: fullText, error: fullTextError } = await base()
       .textSearch("search_vector", normalizedQuery, { type: "websearch", config: "simple" })
       .order("updated_at", { ascending: false })
       .limit(MAX_NOTE_RESULTS);
-    if (error) throw error;
-    for (const note of data ?? []) {
+    let noteRows = fullText ?? [];
+    if (fullTextError || noteRows.length === 0) {
+      const tokens = noteQueryTokens(normalizedQuery);
+      if (tokens.length) {
+        const filters = tokens.flatMap(token => [
+          "title.ilike.%" + token + "%",
+          "content.ilike.%" + token + "%",
+        ]);
+        const { data: fallbackRows, error: fallbackError } = await base()
+          .or(filters.join(","))
+          .order("updated_at", { ascending: false })
+          .limit(30);
+        if (fallbackError) {
+          if (fullTextError) throw new Error(fullTextError.message + "; token fallback failed: " + fallbackError.message);
+          warnings.push("Note token fallback failed: " + fallbackError.message);
+        } else {
+          noteRows = (fallbackRows ?? []).map(note => ({
+            ...note,
+            __tokenScore: tokens.reduce((score, token) => {
+              const haystack = (note.title + " " + note.content + " " + (note.tags ?? []).join(" ")).toLocaleLowerCase();
+              return score + (haystack.includes(token) ? 1 : 0);
+            }, 0),
+          })).sort((a: any, b: any) => b.__tokenScore - a.__tokenScore || String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, MAX_NOTE_RESULTS);
+        }
+      } else if (fullTextError) {
+        throw fullTextError;
+      }
+    }
+    for (const note of noteRows) {
       sources.set("note:" + note.id, {
         id: note.id,
         type: "note",
         title: note.title || "Untitled note",
         content: cleanContent(note.content),
         tags: Array.isArray(note.tags) ? note.tags : [],
-        matchMethods: ["keyword"],
+        matchMethods: fullTextError || fullText?.length === 0 ? ["keyword-fallback"] : ["keyword"],
         updatedAt: note.updated_at ?? undefined,
       });
     }
