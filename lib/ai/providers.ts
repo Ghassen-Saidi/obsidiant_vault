@@ -87,45 +87,83 @@ export async function chatCompletion(messages: ChatMessage[], userId?: string) {
 }
 
 function decodeAudioResponse(payload: any): { audioBase64: string; mimeType: string; bytes: number } | null {
-  const encoded = payload?.audio ?? payload?.result?.audio ?? payload?.result?.audio_base64 ?? payload?.candidates?.[0]?.content?.parts?.find((part: any) => part.inlineData)?.inlineData?.data;
+  const encoded = typeof payload === "string"
+    ? payload
+    : payload?.audio ?? payload?.result?.audio ?? payload?.result?.audio_base64 ??
+      (typeof payload?.result === "string" ? payload.result : undefined) ??
+      payload?.candidates?.[0]?.content?.parts?.find((part: any) => part.inlineData)?.inlineData?.data;
   if (typeof encoded !== "string" || !encoded) return null;
   const buffer = Buffer.from(encoded, "base64");
   if (!buffer.length) return null;
-  const mimeType = payload?.mimeType ?? payload?.result?.mimeType ?? payload?.candidates?.[0]?.content?.parts?.find((part: any) => part.inlineData)?.inlineData?.mimeType ?? "audio/mpeg";
+  const mimeType = payload?.mimeType ?? payload?.result?.mimeType ??
+    payload?.candidates?.[0]?.content?.parts?.find((part: any) => part.inlineData)?.inlineData?.mimeType ?? "audio/mpeg";
   return { audioBase64: buffer.toString("base64"), mimeType, bytes: buffer.byteLength };
+}
+
+function pcm16ToWav(pcm: Buffer, sampleRate = 24000, channels = 1): Buffer {
+  const header = Buffer.alloc(44);
+  const byteRate = sampleRate * channels * 2;
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(channels * 2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
 }
 
 async function synthesizeWithCandidate(text: string, voice: string | undefined, candidate: RouteCandidate) {
   const { provider, apiKey, model, metadata } = candidate;
   if (provider === "gemini") {
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
-    const response = await fetch(url, {
+    // Gemini's documented TTS API uses /v1beta/interactions and returns PCM audio.
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        contents: [{ parts: [{ text }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || "Kore" } } },
-        },
+        model,
+        input: text,
+        response_format: { type: "audio" },
+        generation_config: { speech_config: [{ voice: voice || "Kore" }] },
       }),
       redirect: "error",
       signal: AbortSignal.timeout(90000),
     });
     if (!response.ok) throw new Error("Gemini TTS returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
-    const audio = decodeAudioResponse(payload);
-    if (!audio) throw new Error("Gemini TTS response did not contain audio.");
-    return { ...audio, model, provider };
+    const encoded = payload.output_audio?.data;
+    if (typeof encoded !== "string" || !encoded) throw new Error("Gemini TTS response did not contain output_audio data.");
+    const wav = pcm16ToWav(Buffer.from(encoded, "base64"));
+    return { audioBase64: wav.toString("base64"), mimeType: "audio/wav", bytes: wav.byteLength, model, provider };
   }
   if (provider === "cloudflare") {
     const accountId = typeof metadata.accountId === "string" ? metadata.accountId : "";
     if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error("Cloudflare Account ID is missing.");
     const url = "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
-    const payload = await jsonRequest(url, apiKey, { text });
-    const audio = decodeAudioResponse(payload.result ?? payload);
-    if (!audio) throw new Error("Cloudflare TTS response did not contain audio.");
-    return { ...audio, model, provider };
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ text, speaker: voice || "luna", encoding: "mp3" }),
+      redirect: "error",
+      signal: AbortSignal.timeout(90000),
+    });
+    if (!response.ok) throw new Error("Cloudflare TTS returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
+    const contentType = response.headers.get("content-type") ?? "audio/mpeg";
+    if (contentType.includes("json")) {
+      const payload = await response.json() as any;
+      const audio = decodeAudioResponse(payload.result ?? payload);
+      if (!audio) throw new Error("Cloudflare TTS JSON response did not contain audio.");
+      return { ...audio, model, provider };
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length) throw new Error("Cloudflare TTS returned an empty audio file.");
+    return { audioBase64: bytes.toString("base64"), mimeType: contentType, bytes: bytes.byteLength, model, provider };
   }
   const base = provider === "openrouter" ? "https://openrouter.ai/api/v1"
     : provider === "groq" ? "https://api.groq.com/openai/v1"
