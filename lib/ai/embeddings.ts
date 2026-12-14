@@ -72,7 +72,7 @@ async function requestRoutedEmbedding(text: string, candidate: RouteCandidate, d
       : validateProviderBaseUrl(metadata.baseUrl);
     url = base + "/embeddings";
   }
-  const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+  const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(45000) });
   return parseEmbedding(response, model, provider, dimensions);
 }
 
