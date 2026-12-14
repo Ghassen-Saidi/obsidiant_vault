@@ -22,7 +22,7 @@ const MAX_SOURCE_CHARS = 3000;
 const MAX_TOTAL_CONTEXT_CHARS = 18000;
 
 const STOP_WORDS = new Set([
-  "the","and","for","with","from","that","this","what","when","where","who","why","how","are","was","were","have","has","had","does","did","can","could","would","should","about","into","your","you","me","my","do","i","a","an","to","on","of","in","it","is","today",
+  "the","and","for","with","from","that","this","what","when","where","who","why","how","are","was","were","have","has","had","does","did","can","could","would","should","about","into","your","you","me","my","do","i","a","an","to","on","of","in","it","is" ,
   "les","des","une","un","dans","pour","avec","sur","est","sont","qui","que","quoi","comment","quand","mon","ma","mes","ton","ta","tes","je","tu","il","elle","nous","vous","au","aux","du","de",
   "شنوة","شنو","كيفاش","وقتاش","علاش","وين","هذا","هذي","اللي","من","في","على","الى","إلى","مع","عن","شنيا","شنية","شنوّة"
 ]);
@@ -52,6 +52,7 @@ export async function retrieveVaultSources(
   db: SupabaseClient,
   userId: string,
   query: string,
+  options: { includePendingDrafts?: boolean } = {},
 ) {
   const normalizedQuery = query.trim().slice(0, 1000);
   const empty = {
@@ -198,7 +199,7 @@ export async function retrieveVaultSources(
     if (countError) throw countError;
     pendingReviewCount = count ?? 0;
 
-    if (tokens.length) {
+    if (options.includePendingDrafts && tokens.length) {
       const filters = tokens.flatMap(token => [
         "title.ilike.%" + token + "%",
         "content.ilike.%" + token + "%",
