@@ -36,7 +36,7 @@ function modelConfigs(){
 }
 async function modelClassify(text:string,requestedCategory:string,userId?:string){
  const routed=userId?await getCapabilityConfig(userId,"classification"):[];
- const configs=routed.length?null:modelConfigs();if(!routed.length&&!configs)return null;
+ const configs=routed.length?[]:(modelConfigs()??[]);if(!routed.length&&configs.length===0)return null;
  const failures:string[]=[];
  if(routed.length){
   for(let i=0;i<routed.length;i++){
