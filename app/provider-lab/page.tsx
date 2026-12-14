@@ -17,7 +17,7 @@ export default function ProviderLabPage() {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState("");
-  const [retrievedSources, setRetrievedSources] = useState<Array<{ id: string; type: "note" | "memory"; title: string; matchMethods: string[] }>>([]);
+  const [retrievedSources, setRetrievedSources] = useState<Array<{ id: string; type: "note" | "memory" | "draft"; title: string; matchMethods: string[]; approved?: boolean }>>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
@@ -89,7 +89,8 @@ export default function ProviderLabPage() {
       setStatus("Jarvis replied using " + (data.provider || "the configured provider") + " · " + (data.model || "selected model") +
         (data.fallbackUsed ? " · fallback used" : "") + " · " + (data.recalledNotes ?? 0) + " notes + " +
         (data.recalledMemories ?? 0) + " approved memories." +
-        (data.retrieval?.pendingReviewCount ? " " + data.retrieval.pendingReviewCount + " drafts are excluded pending your approval." : "") +
+        (data.retrieval?.pendingMatches ? " " + data.retrieval.pendingMatches + " matching draft(s) are included as unapproved context." : "") +
+        (data.retrieval?.pendingReviewCount ? " " + data.retrieval.pendingReviewCount + " total drafts await review." : "") +
         (Array.isArray(data.retrieval?.warnings) && data.retrieval.warnings.length ? " Retrieval warnings: " + data.retrieval.warnings.join(" · ") : ""));
     } catch (error) {
       const message = error instanceof Error && error.name === "AbortError"
@@ -216,9 +217,11 @@ export default function ProviderLabPage() {
             <strong style={{ fontSize: 13 }}>Vault sources used ({retrievedSources.length})</strong>
             {retrievedSources.length
               ? <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "#b9c2b8", fontSize: 13 }}>
-                  {retrievedSources.map(source => <li key={source.type + ":" + source.id}>{source.type}: {source.title} · {source.matchMethods.join(" + ")}</li>)}
+                  {retrievedSources.map(source => <li key={source.type + ":" + source.id}>
+                    {source.approved === false ? "PENDING DRAFT (not approved)" : source.type}: {source.title} · {source.matchMethods.join(" + ")}
+                  </li>)}
                 </ul>
-              : <p style={{ color: "#aab2aa", fontSize: 13, margin: "6px 0 0" }}>No approved notes or memories matched this question.</p>}
+              : <p style={{ color: "#aab2aa", fontSize: 13, margin: "6px 0 0" }}>No matching notes, approved memories, or pending drafts were found.</p>}
           </div>
         </article>}
         <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Ask Jarvis generates an answer using your reasoning route and relevant approved memories. Save to Vault stores the text through classification and review.</p>
