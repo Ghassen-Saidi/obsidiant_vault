@@ -152,8 +152,9 @@ const handler = createMcpHandler(server => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
     const config = embeddingConfig();
     const routedCandidates = await getCapabilityConfig(user.user_id, "embeddings");
-    if (!routedCandidates.length && (!config.configured || config.provider === "mock")) throw new Error("Configure a real embeddings route under AI providers before semantic retrieval.");
-    const searchModels = routedCandidates.length
+    if (routedCandidates === null && (!config.configured || config.provider === "mock")) throw new Error("Configure a real embeddings route under AI providers before semantic retrieval.");
+    if (routedCandidates !== null && !routedCandidates.length) throw new Error("Your saved embeddings route has no available credentials.");
+    const searchModels = routedCandidates !== null
       ? [...new Set(routedCandidates.map(candidate => candidate.model))]
       : config.models;
     const db = getAgentDataClient(user);
@@ -174,7 +175,7 @@ const handler = createMcpHandler(server => {
           if (!current || Number(item.similarity) > Number(current.similarity)) merged.set(item.id, item);
         }
       } catch (error) {
-        if (config.models.length === 1) throw error;
+        if (searchModels.length === 1) throw error;
       }
     }
     const memories = [...merged.values()].sort((a,b) => Number(b.similarity)-Number(a.similarity)).slice(0,limit);
