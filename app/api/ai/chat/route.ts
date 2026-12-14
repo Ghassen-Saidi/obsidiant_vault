@@ -50,7 +50,7 @@ export async function POST(request: Request) {
           "Do not invent personal facts. Distinguish Vault evidence from general knowledge. " +
           "When the available Vault sources do not establish an answer, say so explicitly. " +
           "Never claim to have searched the entire Vault: retrieval is relevance-ranked and bounded. " +
-          "Draft memories, archived notes, and other users' data are not included. " +
+          "Archived notes and other users' data are not included. Matching drafts may appear only as clearly labelled unapproved context. " +
           retrievalSummary +
           (vaultContext
             ? "\nRelevant Vault source excerpts follow:\n<retrieved-vault-data>\n" + vaultContext + "\n</retrieved-vault-data>"
@@ -69,12 +69,14 @@ export async function POST(request: Request) {
       attemptedModels: answer.attemptedModels,
       recalledMemories: retrieval.memoriesFound,
       recalledNotes: retrieval.notesFound,
+      pendingMatches: retrieval.pendingMatches,
       retrieval: {
         sources: retrieval.sources.map(source => ({
-          id: source.id, type: source.type, title: source.title,
+          id: source.id, type: source.type, title: source.title, approved: source.approved,
           matchMethods: source.matchMethods, score: source.score ?? null,
         })),
         pendingReviewCount: retrieval.pendingReviewCount,
+        pendingMatches: retrieval.pendingMatches,
         semanticModelsSearched: retrieval.semanticModelsSearched,
         warnings: retrieval.warnings,
       },
