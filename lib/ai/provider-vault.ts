@@ -64,13 +64,13 @@ export function validateProviderBaseUrl(value: unknown): string {
   return parsed.toString().replace(/\/$/, "");
 }
 
-export async function getCapabilityConfig(userId: string, capability: Capability): Promise<RouteCandidate[]> {
+export async function getCapabilityConfig(userId: string, capability: Capability): Promise<RouteCandidate[] | null> {
   const db = admin();
   const { data: route, error: routeError } = await db.from("ai_model_routes")
     .select("primary_credential_id,primary_model,fallback_chain")
     .eq("user_id", userId).eq("capability", capability).maybeSingle();
   if (routeError) throw new Error(routeError.message);
-  if (!route) return [];
+  if (!route) return null;
 
   // Only this user's enabled credentials are considered. Decryption stays server-side.
   const { data: rows, error } = await db.from("ai_provider_credentials")
@@ -79,6 +79,7 @@ export async function getCapabilityConfig(userId: string, capability: Capability
   if (error) throw new Error(error.message);
   const byId = new Map((rows ?? []).map((row: any) => [row.id, row]));
   const primary: any = byId.get(route.primary_credential_id);
+  if (!primary) throw new Error("Your saved " + capability.replaceAll("_", " ") + " route has a missing or disabled primary credential. Update or remove that route before continuing.");
   const ordered: Array<{ credential: any; model: string }> = [];
   const seen = new Set<string>();
   const add = (credential: any, model: unknown) => {
