@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { authenticateVaultRequest } from "@/lib/ai/provider-vault";
 import { transcribeAudio } from "@/lib/ai/providers";
-import { ingestMemoryText, embedMemoryChunks } from "@/lib/ai/memory";
+import { ingestMemoryText } from "@/lib/ai/memory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,15 +31,12 @@ export async function POST(request: Request) {
       tags: ["provider-lab", "voice-capture"],
       forceReview: true,
     });
-    let embedding: unknown = { embedded: 0, reason: "Embedding was not attempted." };
-    try { embedding = await embedMemoryChunks(auth.db, auth.user.id, memory.id); }
-    catch (error) { embedding = { embedded: 0, error: error instanceof Error ? error.message : "Embedding failed." }; }
     return Response.json({
       success: true,
       transcript: transcript.text,
       speech: { provider: "provider" in transcript ? transcript.provider : "configured-route", model: transcript.model ?? null, language: transcript.language ?? language ?? null },
       memory,
-      embedding,
+      embedding: { pending: true, embedded: 0, reason: "Saved; indexing will run separately." },
       review: "Saved as a draft for your review. Voice submissions are never auto-approved by this testing page.",
     }, { status: 201 });
   } catch (error) {

@@ -48,7 +48,7 @@ async function parseEmbedding(response: Response, model: string, provider: strin
 async function requestLegacyEmbedding(text: string, model: string, dimensions: number, baseUrl: string, apiKey: string): Promise<EmbeddingResult> {
   const response = await fetch(baseUrl + "/embeddings", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
-    body: JSON.stringify({ model, input: text, dimensions }), signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ model, input: text, dimensions }), signal: AbortSignal.timeout(8000),
   });
   return parseEmbedding(response, model, "openai-compatible", dimensions);
 }
@@ -72,7 +72,7 @@ async function requestRoutedEmbedding(text: string, candidate: RouteCandidate, d
       : validateProviderBaseUrl(metadata.baseUrl);
     url = base + "/embeddings";
   }
-  const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(45000) });
+  const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(8000) });
   return parseEmbedding(response, model, provider, dimensions);
 }
 

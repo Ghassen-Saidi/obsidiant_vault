@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { ingestMemoryText, embedMemoryChunks } from "@/lib/ai/memory";
+import { ingestMemoryText } from "@/lib/ai/memory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,17 +33,12 @@ export async function POST(request: Request) {
       isSensitive: body.isSensitive === true, tags: body.tags ?? ["conversation-capture"],
     });
 
-    // Resolve the authenticated user's saved embeddings route inside embedMemoryChunks.
-    // Do not gate this on global environment variables: user-owned credentials are stored in the Vault.
-    let embedding: unknown;
-    try {
-      embedding = await embedMemoryChunks(db, auth.user.id, memory.id);
-    } catch (error) {
-      embedding = { configured: true, embedded: 0, error: error instanceof Error ? error.message : "Embedding failed." };
-    }
-
+    // Return the durable memory record first. Vector generation is intentionally
+    // handled by the separate authenticated embedding endpoint so provider latency
+    // cannot keep the submission request in its "Sending" state.
     return Response.json({
-      success: true, memory, embedding,
+      success: true, memory,
+      embedding: { pending: true, embedded: 0, reason: "Saved; indexing will run separately." },
       review: memory.status === "draft" ? "Conversation memory is awaiting approval under your configured rules." : "Conversation memory was activated because all configured approval requirements passed.",
     }, { status: 201 });
   } catch (error) {

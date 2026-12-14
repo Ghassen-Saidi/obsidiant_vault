@@ -118,13 +118,37 @@ export async function getCapabilityConfig(userId: string, capability: Capability
     add(credential, (fallback as any).model);
   }
 
-  return ordered.map(({ credential, model }) => ({
+  const allCandidates: RouteCandidate[] = ordered.map(({ credential, model }) => ({
     provider: credential.provider as ProviderName,
     apiKey: decryptSecret(credential),
     model,
     credentialId: credential.id,
     metadata: (credential.metadata ?? {}) as Record<string, unknown>,
   }));
+
+  // Keep interactive requests bounded. Try the primary key, one rotated key for
+  // that provider, then one candidate per distinct fallback provider/model.
+  // The full key inventory remains stored; we do not serially probe every key
+  // (which could turn one memory submission into dozens of long requests).
+  if (allCandidates.length <= 1) return allCandidates;
+  const primaryCandidate = allCandidates[0];
+  const selected: RouteCandidate[] = [primaryCandidate];
+  const sameProviderBackup = allCandidates.slice(1).find(candidate =>
+    candidate.provider === primaryCandidate.provider &&
+    candidate.model === primaryCandidate.model &&
+    candidate.credentialId !== primaryCandidate.credentialId
+  );
+  if (sameProviderBackup) selected.push(sameProviderBackup);
+
+  for (const candidate of allCandidates.slice(1)) {
+    if (selected.length >= 3) break;
+    const sameProviderModelCount = selected.filter(item =>
+      item.provider === candidate.provider && item.model === candidate.model
+    ).length;
+    if (sameProviderModelCount > 0) continue;
+    selected.push(candidate);
+  }
+  return selected;
 }
 
 export async function listCapabilityRoutes(userId: string) {
@@ -240,7 +264,7 @@ export async function providerRequest(
   }
 
   const response = await fetch(url, {
-    method: "POST", headers, body: JSON.stringify(requestBody), redirect: "error", signal: AbortSignal.timeout(60000),
+    method: "POST", headers, body: JSON.stringify(requestBody), redirect: "error", signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Provider request failed (HTTP " + response.status + "): " + (await response.text()).slice(0, 350));
   const payload = await response.json() as any;
