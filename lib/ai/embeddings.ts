@@ -2,6 +2,7 @@ import "server-only";
 import { getCapabilityConfig, validateProviderBaseUrl, type RouteCandidate } from "@/lib/ai/provider-vault";
 
 export type EmbeddingResult = { vector: number[]; model: string; provider: string };
+const MEMORY_VECTOR_DIMENSIONS = 1024;
 const DEFAULT_MODEL = "Qwen/Qwen3-Embedding-0.6B";
 const DEFAULT_MODELS = [DEFAULT_MODEL, "BAAI/bge-m3"];
 
@@ -21,7 +22,7 @@ function mockVector(text: string, dimensions: number): number[] {
 export function embeddingConfig() {
   const provider = process.env.EMBEDDING_PROVIDER || "openai-compatible";
   const configuredModel = process.env.EMBEDDING_MODEL || "auto";
-  const dimensions = Number(process.env.EMBEDDING_DIMENSIONS || 1024);
+  const dimensions = Number(process.env.EMBEDDING_DIMENSIONS || MEMORY_VECTOR_DIMENSIONS);
   const baseUrl = process.env.EMBEDDING_API_BASE_URL?.replace(/\/$/, "");
   const apiKey = process.env.EMBEDDING_API_KEY;
   const candidates = (process.env.EMBEDDING_AUTO_MODELS || DEFAULT_MODELS.join(","))
@@ -31,7 +32,7 @@ export function embeddingConfig() {
 }
 
 function validateDimensions(dimensions: number) {
-  if (!Number.isInteger(dimensions) || dimensions < 8 || dimensions > 4096) throw new Error("EMBEDDING_DIMENSIONS must be an integer between 8 and 4096.");
+  if (!Number.isInteger(dimensions) || dimensions !== MEMORY_VECTOR_DIMENSIONS) throw new Error("The Vault memory_chunks column stores vector(1024); configure the embedding provider to return exactly 1024 dimensions.");
 }
 
 async function parseEmbedding(response: Response, model: string, provider: string, dimensions: number): Promise<EmbeddingResult> {
