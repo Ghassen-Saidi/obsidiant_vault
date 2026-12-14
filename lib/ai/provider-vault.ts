@@ -46,7 +46,7 @@ export async function authenticateVaultRequest(request: Request) {
 
 export async function listCredentials(userId: string) {
   const { data, error } = await admin().from("ai_provider_credentials")
-    .select("id,provider,label,is_enabled,priority,metadata,last_tested_at,last_test_status,created_at,updated_at")
+    .select("id,provider,label,is_enabled,priority,metadata,sharing_policy,last_tested_at,last_test_status,created_at,updated_at")
     .eq("user_id", userId).order("provider").order("priority").order("created_at");
   if (error) throw new Error(error.message);
   return data ?? [];
@@ -258,30 +258,60 @@ export async function testCredentialForUser(userId: string, credentialId: string
     const apiKey = decryptSecret(row);
     const metadata = (row.metadata ?? {}) as Record<string, unknown>;
     const models = await callProviderModels(provider, apiKey, metadata);
-    if (provider === "cloudflare") {
-      const freeModelIds = ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"];
-      const candidates = freeModelIds.map(id => models.find((m: any) => m.id === id)).filter(Boolean);
-      if (!candidates.length) throw new Error("No supported Workers Free text model was found in this account's model catalog.");
-      let succeeded = false, lastError = "";
-      for (const candidate of candidates) {
-        try {
-          const result = await providerRequest(provider, apiKey, candidate.id, { messages: [{ role: "user", content: "Reply with exactly: VAULT_PROVIDER_TEST_OK" }], max_tokens: 24 }, metadata);
-          if (!result.text.trim()) throw new Error("Empty inference response.");
-          succeeded = true; break;
-        } catch (error) { lastError = error instanceof Error ? error.message : "Cloudflare inference failed."; }
+
+    const preferences: Record<ProviderName, string[]> = {
+      openrouter: ["google/gemini-2.5-flash-lite", "google/gemini-2.0-flash-lite-001", "meta-llama/llama-3.3-70b-instruct", "openai/gpt-oss-20b"],
+      gemini: ["gemini-2.5-flash-lite", "gemini-2.0-flash-lite", "gemini-2.5-flash"],
+      groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b"],
+      cloudflare: ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"],
+      "openai-compatible": [],
+    };
+    const preferred = preferences[provider];
+    const generationModels = models.filter((model: any) =>
+      provider === "gemini"
+        ? String(model.task ?? "").includes("generateContent")
+        : provider === "cloudflare"
+          ? /text.?generation|text generation/i.test(String(model.task ?? ""))
+          : /chat|instruct|flash|gpt|llama|qwen|mistral|command/i.test(String(model.id ?? ""))
+    );
+    const candidates = [
+      ...preferred.map(id => generationModels.find((model: any) => model.id === id)).filter(Boolean),
+      ...generationModels.filter((model: any) => !preferred.includes(model.id)),
+    ];
+    if (!candidates.length) throw new Error("The provider accepted model discovery but exposed no suitable text-generation model for a live test.");
+
+    let succeeded = false, lastError = "", testedModel = "";
+    for (const candidate of candidates.slice(0, 4)) {
+      try {
+        const result = await providerRequest(provider, apiKey, candidate.id, {
+          messages: [{ role: "user", content: "Reply with exactly: VAULT_PROVIDER_TEST_OK" }],
+          temperature: 0, max_tokens: 24,
+        }, metadata);
+        if (!result.text.trim()) throw new Error("Empty inference response.");
+        succeeded = true; testedModel = candidate.id; break;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : "Provider inference failed.";
+        if (provider !== "cloudflare" && provider !== "openrouter" && provider !== "groq" && provider !== "gemini") break;
       }
-      if (!succeeded) throw new Error(lastError || "Cloudflare inference failed.");
     }
+    if (!succeeded) throw new Error(lastError || "No compatible text-generation model completed the live test.");
+
     const { error: updateError } = await db.from("ai_provider_credentials").update({
       last_tested_at: testedAt, last_test_status: "success", updated_at: testedAt,
     }).eq("id", credentialId).eq("user_id", userId);
     if (updateError) throw new Error("Provider responded, but test status could not be saved.");
-    return { success: true, provider, modelCount: models.length, testedAt, message: provider === "cloudflare" ? "Model discovery and live inference succeeded." : "API key accepted; model-list endpoint responded successfully." };
+    return {
+      success: true, provider, modelCount: models.length, testedModel, testedAt,
+      message: "Model discovery and a small live text-generation request succeeded (" + testedModel + ").",
+    };
   } catch (error) {
     const { error: updateError } = await db.from("ai_provider_credentials").update({
       last_tested_at: testedAt, last_test_status: "failed", updated_at: testedAt,
     }).eq("id", credentialId).eq("user_id", userId);
-    return { success: false, provider, testedAt, error: updateError ? "Test failed; status could not be saved." : error instanceof Error ? error.message : "Provider test failed." };
+    return {
+      success: false, provider, testedAt,
+      error: updateError ? "Test failed; status could not be saved." : error instanceof Error ? error.message : "Provider test failed.",
+    };
   }
 }
 
