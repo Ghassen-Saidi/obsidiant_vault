@@ -162,7 +162,7 @@ const handler = createMcpHandler(server => {
       .order("created_at", { ascending: false }).limit(100);
     const { data, error } = await request;
     if (error) throw new Error(error.message);
-    const tokens = (query ?? "").toLocaleLowerCase().match(/[\\p{L}\\p{N}-]{2,}/gu) ?? [];
+    const tokens = (query ?? "").toLocaleLowerCase().match(/[\p{L}\p{N}-]{2,}/gu) ?? [];
     const rows = (data ?? []).filter(memory => !tokens.length ||
       tokens.some(token => (memory.title + " " + memory.content + " " + (memory.tags ?? []).join(" ")).toLocaleLowerCase().includes(token))
     ).slice(0, limit).map(memory => ({
