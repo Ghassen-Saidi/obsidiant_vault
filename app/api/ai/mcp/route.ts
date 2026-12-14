@@ -4,6 +4,7 @@ import { embeddingConfig, createEmbedding } from "@/lib/ai/embeddings";
 import { chatCompletion, reasoningProviderStatus, synthesizeSpeech, transcribeAudio } from "@/lib/ai/providers";
 import { embedMemoryChunks, ingestMemoryText } from "@/lib/ai/memory";
 import { getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
+import { listCapabilityRoutes } from "@/lib/ai/provider-vault";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ const handler = createMcpHandler(server => {
 
   register("assistant_chat", {
     title: "Chat with configured reasoning model",
-    description: "Send conversation messages to the configured reasoning provider. Supports OpenRouter preferred and fallback models.",
+    description: "Send conversation messages through the authenticated user configured reasoning route, rotating enabled keys and trying ordered fallback providers.",
     ...authMeta,
     inputSchema: z.object({ messages: z.array(z.object({ role: z.enum(["system","user","assistant"]), content: z.string().min(1).max(20000) })).min(1).max(30) }),
   }, async ({ messages }, ctx) => {
@@ -53,7 +54,7 @@ const handler = createMcpHandler(server => {
       },
       ...messages,
     ] : messages;
-    const answer = await chatCompletion(contextualMessages);
+    const answer = await chatCompletion(contextualMessages, user.user_id);
     await recordAgentActivity(user, "assistant_chat", "ai", undefined, { model: answer.model, recalledMemories: recalled.length });
     return result({ ...answer, memory: { recalled: recalled.length, source: "owner-approved full-text retrieval" } });
   });
@@ -65,7 +66,7 @@ const handler = createMcpHandler(server => {
     inputSchema: z.object({ audioBase64: z.string().min(16).max(28_000_000), filename: z.string().max(200).default("recording.webm"), mimeType: z.string().max(100).default("audio/webm"), language: z.string().max(20).optional() }),
   }, async (args, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
-    const transcript = await transcribeAudio(args.audioBase64, args.filename, args.mimeType, args.language);
+    const transcript = await transcribeAudio(args.audioBase64, args.filename, args.mimeType, args.language, user.user_id);
     await recordAgentActivity(user, "assistant_transcribe_audio", "ai", undefined, { model: transcript.model, chars: transcript.text.length });
     return result(transcript);
   });
@@ -77,7 +78,7 @@ const handler = createMcpHandler(server => {
     inputSchema: z.object({ text: z.string().min(1).max(12000), voice: z.string().max(80).optional() }),
   }, async ({ text, voice }, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
-    const audio = await synthesizeSpeech(text, voice);
+    const audio = await synthesizeSpeech(text, voice, user.user_id);
     await recordAgentActivity(user, "assistant_synthesize_speech", "ai", undefined, { model: audio.model, bytes: audio.bytes });
     return result(audio);
   });
@@ -89,7 +90,9 @@ const handler = createMcpHandler(server => {
   }, async (_args, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
     const e = embeddingConfig();
+    const routes = await listCapabilityRoutes(user.user_id);
     return result({
+      userRoutes: routes.routes.map(route => ({ capability: route.capability, primaryModel: route.primary_model, fallbackCount: Array.isArray(route.fallback_chain) ? route.fallback_chain.length : 0 })),
       embeddings: { provider: e.provider, model: e.model, models: e.models, dimensions: e.dimensions, configured: e.configured, keyPresent: Boolean(process.env.EMBEDDING_API_KEY), selection: "ordered automatic fallback" },
       reasoning: reasoningProviderStatus(),
       speechToText: { provider: process.env.STT_PROVIDER ?? "openai-compatible", model: process.env.STT_MODEL ?? null, configured: Boolean(process.env.STT_API_BASE_URL && process.env.STT_API_KEY && process.env.STT_MODEL) },
@@ -104,7 +107,7 @@ const handler = createMcpHandler(server => {
     ...authMeta, inputSchema: z.object({ text: z.string().min(1).max(4000) }),
   }, async ({ text }, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
-    const e = await createEmbedding(text);
+    const e = await createEmbedding(text, undefined, user.user_id);
     await recordAgentActivity(user, "embedding_pipeline_test", "ai", undefined, { provider: e.provider, model: e.model, dimensions: e.vector.length });
     return result({ success: true, provider: e.provider, model: e.model, dimensions: e.vector.length, finiteValues: e.vector.every(Number.isFinite), testOnly: e.provider === "mock" });
   });
@@ -148,13 +151,15 @@ const handler = createMcpHandler(server => {
   }, async ({ query, memoryType, limit, minSimilarity }, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
     const config = embeddingConfig();
-    if (!config.configured || config.provider === "mock") throw new Error("A real embedding provider must be configured for semantic retrieval.");
+    const routes = await listCapabilityRoutes(user.user_id);
+    const route = routes.routes.find(item => item.capability === "embeddings");
+    if (!route && (!config.configured || config.provider === "mock")) throw new Error("Configure a real embeddings route under AI providers before semantic retrieval.");
     const db = getAgentDataClient(user);
     const merged = new Map<string, any>();
     const attempted: string[] = [];
     for (const model of config.models) {
       try {
-        const embedding = await createEmbedding(query, model);
+        const embedding = await createEmbedding(query, model, user.user_id);
         if (embedding.provider === "mock") throw new Error("Mock vectors cannot be used for retrieval.");
         attempted.push(embedding.model);
         const { data, error } = await db.rpc("search_memory_semantic", {
