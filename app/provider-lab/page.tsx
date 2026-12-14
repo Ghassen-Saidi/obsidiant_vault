@@ -85,7 +85,9 @@ export default function ProviderLabPage() {
       if (!response.ok) throw new Error(data.error || "Jarvis could not answer this question.");
       setAnswer(data.answer || "The configured model returned an empty response.");
       setStatus("Jarvis replied using " + (data.provider || "the configured provider") + " · " + (data.model || "selected model") +
-        (data.fallbackUsed ? " · fallback used" : "") + " · " + (data.recalledMemories ?? 0) + " relevant Vault memories.");
+        (data.fallbackUsed ? " · fallback used" : "") + " · " + (data.recalledNotes ?? 0) + " notes + " +
+        (data.recalledMemories ?? 0) + " approved memories." +
+        (data.retrieval?.pendingReviewCount ? " " + data.retrieval.pendingReviewCount + " drafts are excluded pending your approval." : ""));
     } catch (error) {
       const message = error instanceof Error && error.name === "AbortError"
         ? "Jarvis timed out after 45 seconds. Your text was not saved as a memory. Try again or check AI provider routes."
@@ -204,7 +206,11 @@ export default function ProviderLabPage() {
           <button style={primary} disabled={busy || chatBusy || !token} onClick={() => void askJarvis()}>{chatBusy ? "Asking Jarvis…" : "Ask Jarvis"}</button>
           <button style={secondary} disabled={busy || chatBusy || !token} onClick={() => void submitText()}>{busy ? "Saving…" : "Save to Vault"}</button>
         </div>
-        {answer && <article style={{ ...panel, borderColor: "#64785c", whiteSpace: "pre-wrap" }}><strong>Jarvis response</strong><p style={{ color: "#e2e7df", lineHeight: 1.65 }}>{answer}</p></article>}
+        {answer && <article style={{ ...panel, borderColor: "#64785c", display: "grid", gap: 10 }}>
+          <strong>Jarvis response</strong>
+          <p style={{ color: "#e2e7df", lineHeight: 1.65, whiteSpace: "pre-wrap", margin: 0 }}>{answer}</p>
+          {results.length > 0 && null}
+        </article>}
         <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Ask Jarvis generates an answer using your reasoning route and relevant approved memories. Save to Vault stores the text through classification and review.</p>
       </section>
 
