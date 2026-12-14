@@ -141,7 +141,7 @@ export async function getCapabilityConfig(userId: string, capability: Capability
   if (sameProviderBackup) selected.push(sameProviderBackup);
 
   for (const candidate of allCandidates.slice(1)) {
-    if (selected.length >= 4) break;
+    if (selected.length >= 3) break;
     const sameProviderModelCount = selected.filter(item =>
       item.provider === candidate.provider && item.model === candidate.model
     ).length;
