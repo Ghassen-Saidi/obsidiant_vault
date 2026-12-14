@@ -2,7 +2,6 @@ import { createClient } from "@supabase/supabase-js";
 import mammoth from "mammoth";
 import { randomUUID } from "node:crypto";
 import { ingestMemoryText, embedMemoryChunks } from "@/lib/ai/memory";
-import { embeddingConfig } from "@/lib/ai/embeddings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +11,7 @@ const BUCKET = "jarvis-documents";
 function safeFilename(name: string) {
   return name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120) || "document";
 }
+
 async function extractText(buffer: Buffer, mime: string, filename: string) {
   const ext = filename.toLowerCase().split(".").pop() || "";
   if (["txt","md","markdown","csv"].includes(ext) || ["text/plain","text/markdown","text/csv"].includes(mime)) {
@@ -67,16 +67,22 @@ export async function POST(request: Request) {
         sourceType: "document", sourceRef: objectPath,
         tags: ["uploaded-document", filename.split(".").pop() || "file"],
       });
-      const config = embeddingConfig();
-      const embedding = config.configured
-        ? await embedMemoryChunks(db, auth.user.id, memory.id)
-        : { configured: false, embedded: 0, reason: "Embedding credentials have not been configured." };
+
+      // Keep the stored file and memory if optional embedding fails; report the failure for retry.
+      let embedding: unknown;
+      try {
+        embedding = await embedMemoryChunks(db, auth.user.id, memory.id);
+      } catch (error) {
+        embedding = { configured: true, embedded: 0, error: error instanceof Error ? error.message : "Embedding failed." };
+      }
+
       return Response.json({
         success: true, memory, document: { filename: file.name, mimeType: mime, bytes: file.size, extractedChars: text.length, storage: "private" },
         embedding,
         review: memory.status === "draft" ? "Document is awaiting approval under your configured rules." : "Document was activated because all configured approval requirements passed.",
       }, { status: 201 });
     } catch (error) {
+      // Roll back the private object only when memory ingestion itself did not complete.
       await db.storage.from(BUCKET).remove([objectPath]);
       throw error;
     }

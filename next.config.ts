@@ -12,6 +12,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { remotePatterns: [] },
+  // pdf-parse 1.1.1 relies on Node's module-parent semantics; keep it out of Next's server bundle.
+  serverExternalPackages: ["pdf-parse"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
