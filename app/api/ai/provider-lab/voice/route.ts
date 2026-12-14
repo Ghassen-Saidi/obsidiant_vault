@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     return Response.json({
       success: true,
       transcript: transcript.text,
-      speech: { provider: transcript.provider ?? "configured-route", model: transcript.model ?? null, language: transcript.language ?? language ?? null },
+      speech: { provider: "provider" in transcript ? transcript.provider : "configured-route", model: transcript.model ?? null, language: transcript.language ?? language ?? null },
       memory,
       embedding,
       review: "Saved as a draft for your review. Voice submissions are never auto-approved by this testing page.",
