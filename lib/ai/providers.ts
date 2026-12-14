@@ -39,7 +39,7 @@ export function reasoningProviderStatus() {
   return { provider, model: process.env.LLM_MODEL || null, fallbackModels: [], fallbackEnabled: false, configured: Boolean(process.env.LLM_API_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL), keyPresent: Boolean(process.env.LLM_API_KEY) };
 }
 async function jsonRequest(url: string, key: string, body: unknown, extraHeaders: Record<string, string> = {}) {
-  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extraHeaders }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extraHeaders }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("AI provider returned HTTP " + response.status + ": " + (await response.text()).slice(0, 500));
   return response.json() as Promise<Record<string, any>>;
 }
@@ -115,7 +115,7 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
         generation_config: { speech_config: [{ voice: voice || "Kore" }] },
       }),
       redirect: "error",
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) throw new Error("Gemini TTS returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
@@ -198,7 +198,7 @@ async function transcribeWithCandidate(audioBase64: string, filename: string, mi
           { inlineData: { mimeType: mimeType || "audio/webm", data: audioBase64 } },
         ] }],
         generationConfig: { temperature: 0 },
-      }), redirect: "error", signal: AbortSignal.timeout(120000),
+      }), redirect: "error", signal: AbortSignal.timeout(12000),
     });
     if (!response.ok) throw new Error("Gemini transcription returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
