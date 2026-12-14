@@ -79,14 +79,10 @@ export async function createEmbedding(text: string, preferredModel?: string, use
   if (!text.trim()) throw new Error("Embedding input cannot be empty.");
   const config = embeddingConfig();
   validateDimensions(config.dimensions);
-  if (config.provider === "mock") {
-    if (process.env.NODE_ENV === "production" && process.env.ALLOW_MOCK_EMBEDDINGS !== "true") throw new Error("Mock embeddings are disabled in production.");
-    return { vector: mockVector(text, config.dimensions), model: "deterministic-test-only", provider: "mock" };
-  }
-
   if (userId) {
     const candidates = await getCapabilityConfig(userId, "embeddings");
-    if (candidates.length) {
+    if (candidates !== null) {
+      if (!candidates.length) throw new Error("Your saved embeddings route has no available credentials.");
       const failures: string[] = [];
       const ordered = preferredModel ? candidates.filter(item => item.model === preferredModel) : candidates;
       if (!ordered.length) throw new Error("The requested embedding model is not part of this user's configured route.");
@@ -96,6 +92,11 @@ export async function createEmbedding(text: string, preferredModel?: string, use
       }
       throw new Error("Every configured embedding route failed. " + failures.join(" | "));
     }
+  }
+
+  if (config.provider === "mock") {
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_MOCK_EMBEDDINGS !== "true") throw new Error("Mock embeddings are disabled in production.");
+    return { vector: mockVector(text, config.dimensions), model: "deterministic-test-only", provider: "mock" };
   }
 
   if (!config.baseUrl || !process.env.EMBEDDING_API_KEY) throw new Error("Embedding provider is not configured. Save an embeddings route under AI providers or configure the legacy embedding endpoint.");
