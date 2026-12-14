@@ -99,13 +99,21 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
   const { provider, apiKey, model, metadata } = candidate;
   if (provider === "gemini") {
     const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
-    const payload = await jsonRequest(url, "", {
-      contents: [{ parts: [{ text }] }],
-      generationConfig: {
-        responseModalities: ["AUDIO"],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || "Kore" } } },
-      },
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || "Kore" } } },
+        },
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(90000),
     });
+    if (!response.ok) throw new Error("Gemini TTS returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
+    const payload = await response.json() as any;
     const audio = decodeAudioResponse(payload);
     if (!audio) throw new Error("Gemini TTS response did not contain audio.");
     return { ...audio, model, provider };
@@ -125,7 +133,7 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
   const response = await fetch(endpoint(base, "/audio/speech"), {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify({ model, input: text, voice: voice || "alloy", response_format: "mp3" }),
-    signal: AbortSignal.timeout(90000),
+    redirect: "error", signal: AbortSignal.timeout(90000),
   });
   if (!response.ok) throw new Error("TTS provider returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -167,7 +175,7 @@ async function transcribeWithCandidate(audioBase64: string, filename: string, mi
           { inlineData: { mimeType: mimeType || "audio/webm", data: audioBase64 } },
         ] }],
         generationConfig: { temperature: 0 },
-      }), signal: AbortSignal.timeout(120000),
+      }), redirect: "error", signal: AbortSignal.timeout(120000),
     });
     if (!response.ok) throw new Error("Gemini transcription returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
@@ -182,7 +190,7 @@ async function transcribeWithCandidate(audioBase64: string, filename: string, mi
     const url = "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
     const response = await fetch(url, {
       method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ audio: Array.from(bytes) }), signal: AbortSignal.timeout(120000),
+      body: JSON.stringify({ audio: Array.from(bytes) }), redirect: "error", signal: AbortSignal.timeout(120000),
     });
     if (!response.ok) throw new Error("Cloudflare transcription returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
@@ -199,7 +207,7 @@ async function transcribeWithCandidate(audioBase64: string, filename: string, mi
   form.append("model", model);
   if (language) form.append("language", language);
   form.append("file", new Blob([bytes], { type: mimeType || "application/octet-stream" }), filename || "audio.webm");
-  const response = await fetch(endpoint(base, "/audio/transcriptions"), { method: "POST", headers: { Authorization: "Bearer " + apiKey }, body: form, signal: AbortSignal.timeout(120000) });
+  const response = await fetch(endpoint(base, "/audio/transcriptions"), { method: "POST", headers: { Authorization: "Bearer " + apiKey }, body: form, redirect: "error", signal: AbortSignal.timeout(120000) });
   if (!response.ok) throw new Error("STT provider returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
   const payload = await response.json() as { text?: string; language?: string; duration?: number };
   if (typeof payload.text !== "string" || !payload.text.trim()) throw new Error("Transcription response did not contain text.");
