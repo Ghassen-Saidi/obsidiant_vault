@@ -4,7 +4,7 @@ import { embeddingConfig, createEmbedding } from "@/lib/ai/embeddings";
 import { chatCompletion, reasoningProviderStatus, synthesizeSpeech, transcribeAudio } from "@/lib/ai/providers";
 import { embedMemoryChunks, ingestMemoryText } from "@/lib/ai/memory";
 import { getAgentDataClient, recordAgentActivity, requireAgentScope, verifyAgentToken, type AgentIdentity } from "@/lib/agent-auth";
-import { listCapabilityRoutes } from "@/lib/ai/provider-vault";
+import { getCapabilityConfig, listCapabilityRoutes } from "@/lib/ai/provider-vault";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -151,13 +151,15 @@ const handler = createMcpHandler(server => {
   }, async ({ query, memoryType, limit, minSimilarity }, ctx) => {
     const user = identity(ctx); requireAgentScope(user, "vault:read");
     const config = embeddingConfig();
-    const routes = await listCapabilityRoutes(user.user_id);
-    const route = routes.routes.find(item => item.capability === "embeddings");
-    if (!route && (!config.configured || config.provider === "mock")) throw new Error("Configure a real embeddings route under AI providers before semantic retrieval.");
+    const routedCandidates = await getCapabilityConfig(user.user_id, "embeddings");
+    if (!routedCandidates.length && (!config.configured || config.provider === "mock")) throw new Error("Configure a real embeddings route under AI providers before semantic retrieval.");
+    const searchModels = routedCandidates.length
+      ? [...new Set(routedCandidates.map(candidate => candidate.model))]
+      : config.models;
     const db = getAgentDataClient(user);
     const merged = new Map<string, any>();
     const attempted: string[] = [];
-    for (const model of config.models) {
+    for (const model of searchModels) {
       try {
         const embedding = await createEmbedding(query, model, user.user_id);
         if (embedding.provider === "mock") throw new Error("Mock vectors cannot be used for retrieval.");
