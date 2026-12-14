@@ -40,6 +40,33 @@ export default function ProviderLabPage() {
     return () => listener.subscription.unsubscribe();
   }, [router]);
 
+  async function indexMemory(memoryId: string, kind: string) {
+    try {
+      const response = await fetch("/api/memory/embed-pending", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ memoryId, batchSize: 12 }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const data = await response.json();
+      const embedding = response.ok
+        ? { ...data, pending: false }
+        : { pending: false, embedded: 0, error: data.error || "Embedding failed." };
+      setResults(previous => previous.map(item =>
+        item.kind === kind && item.data.memory?.id === memoryId
+          ? { ...item, data: { ...item.data, embedding } }
+          : item
+      ));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Embedding request failed.";
+      setResults(previous => previous.map(item =>
+        item.kind === kind && item.data.memory?.id === memoryId
+          ? { ...item, data: { ...item.data, embedding: { pending: false, embedded: 0, error: message } } }
+          : item
+      ));
+    }
+  }
+
   async function submitText() {
     if (!text.trim()) return setStatus("Enter some text first.");
     setBusy(true); setStatus("");
@@ -52,7 +79,8 @@ export default function ProviderLabPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Text submission failed.");
       setResults(previous => [{ kind: "Text", data }, ...previous]);
-      setStatus("Text submitted to Vault. Review status: " + (data.memory?.status ?? "received"));
+      setStatus("Saved to Vault. Vector indexing is running separately. Review status: " + (data.memory?.status ?? "received"));
+      if (data.memory?.id) void indexMemory(data.memory.id, "Text");
       setText("");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Text submission failed."); }
     finally { setBusy(false); }
@@ -71,7 +99,8 @@ export default function ProviderLabPage() {
         uploaded.push({ kind: "File · " + file.name, data });
       }
       setResults(previous => [...uploaded.reverse(), ...previous]);
-      setStatus("Uploaded and processed " + uploaded.length + " file(s). Check each review and embedding result below.");
+      setStatus("Saved " + uploaded.length + " file(s). Vector indexing is running separately.");
+      for (const item of uploaded) if (item.data.memory?.id) void indexMemory(item.data.memory.id, item.kind);
       setFiles([]);
     } catch (error) { setStatus(error instanceof Error ? error.message : "File upload failed."); }
     finally { setBusy(false); }
@@ -120,7 +149,8 @@ export default function ProviderLabPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Voice submission failed.");
       setResults(previous => [{ kind: "Voice", data }, ...previous]);
-      setStatus("Voice transcribed and saved as a reviewable draft. " + (data.speech?.provider ?? "") + " · " + (data.speech?.model ?? ""));
+      setStatus("Voice transcribed and saved as a reviewable draft. Indexing is running separately. " + (data.speech?.provider ?? "") + " · " + (data.speech?.model ?? ""));
+      if (data.memory?.id) void indexMemory(data.memory.id, "Voice");
       setAudioFile(null);
     } catch (error) { setStatus(error instanceof Error ? error.message : "Voice submission failed."); }
     finally { setBusy(false); }
