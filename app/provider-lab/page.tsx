@@ -16,6 +16,8 @@ export default function ProviderLabPage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -64,6 +66,34 @@ export default function ProviderLabPage() {
           ? { ...item, data: { ...item.data, embedding: { pending: false, embedded: 0, error: message } } }
           : item
       ));
+    }
+  }
+
+  async function askJarvis() {
+    if (!text.trim()) return setStatus("Enter a question first.");
+    setChatBusy(true); setStatus(""); setAnswer("");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ message: text }),
+        signal: controller.signal,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Jarvis could not answer this question.");
+      setAnswer(data.answer || "The configured model returned an empty response.");
+      setStatus("Jarvis replied using " + (data.provider || "the configured provider") + " · " + (data.model || "selected model") +
+        (data.fallbackUsed ? " · fallback used" : "") + " · " + (data.recalledMemories ?? 0) + " relevant Vault memories.");
+    } catch (error) {
+      const message = error instanceof Error && error.name === "AbortError"
+        ? "Jarvis timed out after 45 seconds. Your text was not saved as a memory. Try again or check AI provider routes."
+        : error instanceof Error ? error.message : "Jarvis request failed.";
+      setStatus(message);
+    } finally {
+      window.clearTimeout(timeout);
+      setChatBusy(false);
     }
   }
 
@@ -170,8 +200,12 @@ export default function ProviderLabPage() {
         <h2 style={{ margin: 0 }}>1 · Send text</h2>
         <input style={field} value={title} onChange={event => setTitle(event.target.value)} placeholder="Optional title for this test" />
         <textarea style={{ ...field, minHeight: 150, resize: "vertical" }} value={text} onChange={event => setText(event.target.value)} placeholder="Paste notes, instructions, mixed-language text, or sample content…" />
-        <div><button style={primary} disabled={busy || !token} onClick={() => void submitText()}>{busy ? "Sending…" : "Send text to Vault"}</button></div>
-        <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Text uses the Vault's authenticated ingestion and classification workflow. Approval rules decide whether it becomes a draft or active memory.</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button style={primary} disabled={busy || chatBusy || !token} onClick={() => void askJarvis()}>{chatBusy ? "Asking Jarvis…" : "Ask Jarvis"}</button>
+          <button style={secondary} disabled={busy || chatBusy || !token} onClick={() => void submitText()}>{busy ? "Saving…" : "Save to Vault"}</button>
+        </div>
+        {answer && <article style={{ ...panel, borderColor: "#64785c", whiteSpace: "pre-wrap" }}><strong>Jarvis response</strong><p style={{ color: "#e2e7df", lineHeight: 1.65 }}>{answer}</p></article>}
+        <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Ask Jarvis generates an answer using your reasoning route and relevant approved memories. Save to Vault stores the text through classification and review.</p>
       </section>
 
       <section style={{ ...panel, display: "grid", gap: 12 }}>
