@@ -100,24 +100,6 @@ function decodeAudioResponse(payload: any): { audioBase64: string; mimeType: str
   return { audioBase64: buffer.toString("base64"), mimeType, bytes: buffer.byteLength };
 }
 
-function pcm16ToWav(pcm: Buffer, sampleRate = 24000, channels = 1): Buffer {
-  const header = Buffer.alloc(44);
-  const byteRate = sampleRate * channels * 2;
-  header.write("RIFF", 0);
-  header.writeUInt32LE(36 + pcm.length, 4);
-  header.write("WAVE", 8);
-  header.write("fmt ", 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(channels * 2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write("data", 36);
-  header.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([header, pcm]);
-}
 
 async function synthesizeWithCandidate(text: string, voice: string | undefined, candidate: RouteCandidate) {
   const { provider, apiKey, model, metadata } = candidate;
@@ -129,7 +111,7 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
       body: JSON.stringify({
         model,
         input: [{ type: "user_input", content: [{ type: "text", text }] }],
-        response_format: { type: "audio" },
+        response_format: { type: "audio", mime_type: "audio/wav", sample_rate: 24000 },
         generation_config: { speech_config: [{ voice: voice || "Kore" }] },
       }),
       redirect: "error",
@@ -137,9 +119,12 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
     });
     if (!response.ok) throw new Error("Gemini TTS returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
-    const encoded = payload.output_audio?.data;
-    if (typeof encoded !== "string" || !encoded) throw new Error("Gemini TTS response did not contain output_audio data.");
-    const wav = pcm16ToWav(Buffer.from(encoded, "base64"));
+    const encoded = payload.output_audio?.data ?? payload.steps?.flatMap((step: any) => step.content ?? []).find((part: any) => typeof part.data === "string")?.data;
+    if (typeof encoded !== "string" || !encoded) throw new Error("Gemini TTS response did not contain output audio data.");
+    const wav = Buffer.from(encoded, "base64");
+    if (wav.length < 44 || wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") {
+      throw new Error("Gemini TTS did not return the requested WAV container.");
+    }
     return { audioBase64: wav.toString("base64"), mimeType: "audio/wav", bytes: wav.byteLength, model, provider };
   }
   if (provider === "cloudflare") {
