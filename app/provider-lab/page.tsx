@@ -17,6 +17,7 @@ export default function ProviderLabPage() {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState("");
+  const [retrievedSources, setRetrievedSources] = useState<Array<{ id: string; type: "note" | "memory"; title: string; matchMethods: string[] }>>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
@@ -71,7 +72,7 @@ export default function ProviderLabPage() {
 
   async function askJarvis() {
     if (!text.trim()) return setStatus("Enter a question first.");
-    setChatBusy(true); setStatus(""); setAnswer("");
+    setChatBusy(true); setStatus(""); setAnswer(""); setRetrievedSources([]);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 45000);
     try {
@@ -84,10 +85,12 @@ export default function ProviderLabPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Jarvis could not answer this question.");
       setAnswer(data.answer || "The configured model returned an empty response.");
+      setRetrievedSources(Array.isArray(data.retrieval?.sources) ? data.retrieval.sources : []);
       setStatus("Jarvis replied using " + (data.provider || "the configured provider") + " · " + (data.model || "selected model") +
         (data.fallbackUsed ? " · fallback used" : "") + " · " + (data.recalledNotes ?? 0) + " notes + " +
         (data.recalledMemories ?? 0) + " approved memories." +
-        (data.retrieval?.pendingReviewCount ? " " + data.retrieval.pendingReviewCount + " drafts are excluded pending your approval." : ""));
+        (data.retrieval?.pendingReviewCount ? " " + data.retrieval.pendingReviewCount + " drafts are excluded pending your approval." : "") +
+        (Array.isArray(data.retrieval?.warnings) && data.retrieval.warnings.length ? " Retrieval warnings: " + data.retrieval.warnings.join(" · ") : ""));
     } catch (error) {
       const message = error instanceof Error && error.name === "AbortError"
         ? "Jarvis timed out after 45 seconds. Your text was not saved as a memory. Try again or check AI provider routes."
@@ -209,7 +212,14 @@ export default function ProviderLabPage() {
         {answer && <article style={{ ...panel, borderColor: "#64785c", display: "grid", gap: 10 }}>
           <strong>Jarvis response</strong>
           <p style={{ color: "#e2e7df", lineHeight: 1.65, whiteSpace: "pre-wrap", margin: 0 }}>{answer}</p>
-          {results.length > 0 && null}
+          <div style={{ borderTop: "1px solid #303936", paddingTop: 10 }}>
+            <strong style={{ fontSize: 13 }}>Vault sources used ({retrievedSources.length})</strong>
+            {retrievedSources.length
+              ? <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "#b9c2b8", fontSize: 13 }}>
+                  {retrievedSources.map(source => <li key={source.type + ":" + source.id}>{source.type}: {source.title} · {source.matchMethods.join(" + ")}</li>)}
+                </ul>
+              : <p style={{ color: "#aab2aa", fontSize: 13, margin: "6px 0 0" }}>No approved notes or memories matched this question.</p>}
+          </div>
         </article>}
         <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Ask Jarvis generates an answer using your reasoning route and relevant approved memories. Save to Vault stores the text through classification and review.</p>
       </section>
