@@ -48,7 +48,7 @@ export async function embedMemoryChunks(db: SupabaseClient, userId: string, memo
   let embedded = 0;
   const usedModels = new Set<string>();
   for (const chunk of data ?? []) {
-    const result = await createEmbedding(chunk.content);
+    const result = await createEmbedding(chunk.content, undefined, userId);
     if (result.vector.length !== config.dimensions) throw new Error("Embedding dimension mismatch.");
     const { error: updateError } = await db.from("memory_chunks").update({
       embedding: vectorLiteral(result.vector), embedding_model: result.model, embedded_at: new Date().toISOString(),
@@ -70,7 +70,7 @@ export async function ingestMemoryText(db: SupabaseClient, userId: string, input
   if (!content || content.length > 100000) throw new Error("Content must contain 1–100,000 characters.");
   const requestedCategory = input.memoryType ?? "knowledge";
   const sourceType = input.sourceType ?? "agent";
-  const classification = await classifyMemoryText({ title, content, requestedCategory });
+  const classification = await classifyMemoryText({ title, content, requestedCategory, userId });
   // Use the classifier's category only when the server-side structured result passed validation.
   // Otherwise preserve the user's requested category, but treat the classification as untrusted.
   const memoryType = classification.status === "complete" ? classification.category : requestedCategory;
