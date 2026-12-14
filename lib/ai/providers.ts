@@ -46,7 +46,8 @@ async function jsonRequest(url: string, key: string, body: unknown, extraHeaders
 
 async function routedChat(messages: ChatMessage[], userId: string, capability: "reasoning" | "classification") {
   const candidates = await getCapabilityConfig(userId, capability);
-  if (!candidates.length) return null;
+  if (candidates === null) return null;
+  if (!candidates.length) throw new Error("Your saved " + capability + " route has no available credentials.");
   const failures: string[] = [];
   for (let index = 0; index < candidates.length; index++) {
     const candidate = candidates[index];
@@ -135,7 +136,8 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
 export async function synthesizeSpeech(text: string, voice?: string, userId?: string) {
   if (userId) {
     const candidates = await getCapabilityConfig(userId, "text_to_speech");
-    if (candidates.length) {
+    if (candidates !== null) {
+      if (!candidates.length) throw new Error("Your saved text-to-speech route has no available credentials.");
       const failures: string[] = [];
       for (let index = 0; index < candidates.length; index++) {
         try { return { ...await synthesizeWithCandidate(text, voice, candidates[index]), fallbackUsed: index > 0, attemptedModels: index + 1 }; }
@@ -209,7 +211,8 @@ export async function transcribeAudio(audioBase64: string, filename: string, mim
   if (bytes.length < 16 || bytes.length > 20 * 1024 * 1024) throw new Error("Audio must be between 16 bytes and 20 MB.");
   if (userId) {
     const candidates = await getCapabilityConfig(userId, "speech_to_text");
-    if (candidates.length) {
+    if (candidates !== null) {
+      if (!candidates.length) throw new Error("Your saved speech-to-text route has no available credentials.");
       const failures: string[] = [];
       for (let index = 0; index < candidates.length; index++) {
         try { return { ...await transcribeWithCandidate(audioBase64, filename, mimeType, language, candidates[index]), fallbackUsed: index > 0, attemptedModels: index + 1 }; }
