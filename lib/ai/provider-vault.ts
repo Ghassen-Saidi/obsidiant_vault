@@ -57,12 +57,20 @@ export function validateProviderBaseUrl(value: unknown): string {
   if (typeof value !== "string" || !value.trim()) throw new Error("An HTTPS base URL is required for an OpenAI-compatible provider.");
   let parsed: URL;
   try { parsed = new URL(value.trim()); } catch { throw new Error("The provider base URL is not valid."); }
-  const host = parsed.hostname.toLowerCase();
-  const privateIpv4 = /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host === "169.254.169.254" || privateIpv4 || host === "::1" || host.startsWith("fc") || host.startsWith("fd")) {
-    throw new Error("Provider base URLs must use public HTTPS hosts; local and private network addresses are blocked.");
+  const host = parsed.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const localSuffixes = [".localhost", ".local", ".internal", ".home", ".test", ".invalid"];
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username || parsed.password ||
+    parsed.search || parsed.hash ||
+    !host || isIP(host) !== 0 ||
+    host === "localhost" ||
+    localSuffixes.some(suffix => host.endsWith(suffix)) ||
+    host === "metadata.google.internal"
+  ) {
+    throw new Error("Provider base URLs must use a public HTTPS DNS hostname; IP literals and local/private hostnames are blocked.");
   }
-  return parsed.toString().replace(/\/$/, "");
+  return parsed.toString().replace(/\\/$/, "");
 }
 
 export async function getCapabilityConfig(userId: string, capability: Capability): Promise<RouteCandidate[] | null> {
