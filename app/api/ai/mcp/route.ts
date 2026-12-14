@@ -160,6 +160,7 @@ const handler = createMcpHandler(server => {
     const db = getAgentDataClient(user);
     const merged = new Map<string, any>();
     const attempted: string[] = [];
+    const searched: string[] = [];
     const failures: string[] = [];
     for (const model of searchModels) {
       try {
@@ -171,6 +172,7 @@ const handler = createMcpHandler(server => {
           p_embedding_model: embedding.model, p_memory_type: memoryType ?? null, p_limit: limit, p_min_similarity: minSimilarity,
         });
         if (error) throw new Error(error.message);
+        searched.push(embedding.model);
         for (const item of data ?? []) {
           const current = merged.get(item.id);
           if (!current || Number(item.similarity) > Number(current.similarity)) merged.set(item.id, item);
@@ -179,10 +181,10 @@ const handler = createMcpHandler(server => {
         failures.push(model + ": " + (error instanceof Error ? error.message : "search failed"));
       }
     }
-    if (attempted.length === 0) throw new Error("Every configured semantic-search embedding model failed. " + failures.join(" | "));
+    if (searched.length === 0) throw new Error("Every configured semantic-search model failed. " + failures.join(" | "));
     const memories = [...merged.values()].sort((a,b) => Number(b.similarity)-Number(a.similarity)).slice(0,limit);
-    await recordAgentActivity(user, "memory_semantic_search", "memory", undefined, { resultCount: memories.length, models: attempted });
-    return result({ count: memories.length, memories, modelsSearched: attempted });
+    await recordAgentActivity(user, "memory_semantic_search", "memory", undefined, { resultCount: memories.length, models: searched, attemptedModels: attempted });
+    return result({ count: memories.length, memories, modelsSearched: searched });
   });
 }, { serverInfo: { name: "obsidiant-vault-ai", version: "0.1.0" } });
 
