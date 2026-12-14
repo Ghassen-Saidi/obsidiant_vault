@@ -280,13 +280,15 @@ export async function testCredentialForUser(userId: string, credentialId: string
       "openai-compatible": [],
     };
     const preferred = preferences[provider];
-    const generationModels = models.filter((model: any) =>
-      provider === "gemini"
-        ? String(model.task ?? "").includes("generateContent")
-        : provider === "cloudflare"
-          ? /text.?generation|text generation/i.test(String(model.task ?? ""))
-          : /chat|instruct|flash|gpt|llama|qwen|mistral|command/i.test(String(model.id ?? ""))
-    );
+    const generationModels = provider === "openai-compatible"
+      ? models
+      : models.filter((model: any) =>
+          provider === "gemini"
+            ? String(model.task ?? "").includes("generateContent")
+            : provider === "cloudflare"
+              ? /text.?generation|text generation/i.test(String(model.task ?? ""))
+              : /chat|instruct|flash|gpt|llama|qwen|mistral|command/i.test(String(model.id ?? ""))
+        );
     const candidates = [
       ...preferred.map(id => generationModels.find((model: any) => model.id === id)).filter(Boolean),
       ...generationModels.filter((model: any) => !preferred.includes(model.id)),
@@ -304,7 +306,7 @@ export async function testCredentialForUser(userId: string, credentialId: string
         succeeded = true; testedModel = candidate.id; break;
       } catch (error) {
         lastError = error instanceof Error ? error.message : "Provider inference failed.";
-        if (provider !== "cloudflare" && provider !== "openrouter" && provider !== "groq" && provider !== "gemini") break;
+        // Try another advertised model; custom OpenAI-compatible servers often include non-chat entries in /models.
       }
     }
     if (!succeeded) throw new Error(lastError || "No compatible text-generation model completed the live test.");
