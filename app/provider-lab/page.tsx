@@ -17,8 +17,9 @@ export default function ProviderLabPage() {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState("");
-  const [retrievedSources, setRetrievedSources] = useState<Array<{ id: string; type: "note" | "memory"; title: string; matchMethods: string[] }>>([]);
+  const [retrievedSources, setRetrievedSources] = useState<Array<{ id: string; type: "note" | "memory" | "draft"; title: string; matchMethods: string[] }>>([]);
   const [chatBusy, setChatBusy] = useState(false);
+  const [includePendingReview, setIncludePendingReview] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -79,7 +80,7 @@ export default function ProviderLabPage() {
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, includePendingReview }),
         signal: controller.signal,
       });
       const data = await response.json();
@@ -88,8 +89,8 @@ export default function ProviderLabPage() {
       setRetrievedSources(Array.isArray(data.retrieval?.sources) ? data.retrieval.sources : []);
       setStatus("Jarvis replied using " + (data.provider || "the configured provider") + " · " + (data.model || "selected model") +
         (data.fallbackUsed ? " · fallback used" : "") + " · " + (data.recalledNotes ?? 0) + " notes + " +
-        (data.recalledMemories ?? 0) + " approved memories." +
-        (data.retrieval?.pendingReviewCount ? " " + data.retrieval.pendingReviewCount + " drafts are excluded pending your approval." : "") +
+        (data.recalledMemories ?? 0) + " approved memories + " + (data.recalledDrafts ?? 0) + " review-only drafts." +
+        (data.retrieval?.draftsIncluded ? " Pending drafts were explicitly included as unapproved context." : "") +
         (Array.isArray(data.retrieval?.warnings) && data.retrieval.warnings.length ? " Retrieval warnings: " + data.retrieval.warnings.join(" · ") : ""));
     } catch (error) {
       const message = error instanceof Error && error.name === "AbortError"
@@ -209,6 +210,10 @@ export default function ProviderLabPage() {
           <button style={primary} disabled={busy || chatBusy || !token} onClick={() => void askJarvis()}>{chatBusy ? "Asking Jarvis…" : "Ask Jarvis"}</button>
           <button style={secondary} disabled={busy || chatBusy || !token} onClick={() => void submitText()}>{busy ? "Saving…" : "Save to Vault"}</button>
         </div>
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 9, color: "#d4ddd2", fontSize: 13 }}>
+          <input type="checkbox" checked={includePendingReview} onChange={event => setIncludePendingReview(event.target.checked)} />
+          <span><strong>Include my pending drafts</strong><br /><span style={{ color: "#aab2aa" }}>Lets Jarvis use your own unapproved submissions for this answer only. They remain drafts and are labelled as unverified.</span></span>
+        </label>
         {answer && <article style={{ ...panel, borderColor: "#64785c", display: "grid", gap: 10 }}>
           <strong>Jarvis response</strong>
           <p style={{ color: "#e2e7df", lineHeight: 1.65, whiteSpace: "pre-wrap", margin: 0 }}>{answer}</p>
@@ -218,10 +223,10 @@ export default function ProviderLabPage() {
               ? <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "#b9c2b8", fontSize: 13 }}>
                   {retrievedSources.map(source => <li key={source.type + ":" + source.id}>{source.type}: {source.title} · {source.matchMethods.join(" + ")}</li>)}
                 </ul>
-              : <p style={{ color: "#aab2aa", fontSize: 13, margin: "6px 0 0" }}>No approved notes or memories matched this question.</p>}
+              : <p style={{ color: "#aab2aa", fontSize: 13, margin: "6px 0 0" }}>No matching Vault sources were found. Try enabling pending drafts or approve relevant memories.</p>}
           </div>
         </article>}
-        <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Ask Jarvis generates an answer using your reasoning route and relevant approved memories. Save to Vault stores the text through classification and review.</p>
+        <p style={{ color: "#9da79e", margin: 0, fontSize: 13 }}>Ask Jarvis searches your notes and approved memories. Pending drafts can be included only when explicitly enabled. Save to Vault stores text through classification and review.</p>
       </section>
 
       <section style={{ ...panel, display: "grid", gap: 12 }}>
