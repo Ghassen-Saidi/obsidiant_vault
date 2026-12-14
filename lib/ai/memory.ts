@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createEmbedding, embeddingConfig, vectorLiteral } from "@/lib/ai/embeddings";
 import { getApprovalSettings } from "@/lib/ai/approval-settings";
 import { classifyMemoryText } from "@/lib/ai/memory-classifier";
+import { getCapabilityConfig } from "@/lib/ai/provider-vault";
 
 export async function assessMemoryApproval(db: SupabaseClient, userId: string, input: {
   title: string; content: string; memoryType: string; sourceType: string;
@@ -40,7 +41,8 @@ export async function assessMemoryApproval(db: SupabaseClient, userId: string, i
 
 export async function embedMemoryChunks(db: SupabaseClient, userId: string, memoryId?: string, batchSize = 12) {
   const config = embeddingConfig();
-  if (!config.configured) return { configured: false, embedded: 0, reason: "Embedding provider credentials are not configured." };
+  const route = await getCapabilityConfig(userId, "embeddings");
+  if (!route.length && !config.configured) return { configured: false, embedded: 0, reason: "Embedding provider credentials are not configured. Add an embeddings route under AI providers." };
   let query = db.from("memory_chunks").select("id,memory_id,content").eq("user_id", userId).is("embedding", null).order("created_at").limit(Math.min(Math.max(batchSize, 1), 50));
   if (memoryId) query = query.eq("memory_id", memoryId);
   const { data, error } = await query;
@@ -56,7 +58,7 @@ export async function embedMemoryChunks(db: SupabaseClient, userId: string, memo
     if (updateError) throw new Error(updateError.message);
     usedModels.add(result.model); embedded++;
   }
-  return { configured: true, embedded, models: [...usedModels], dimensions: config.dimensions, provider: config.provider };
+  return { configured: true, embedded, models: [...usedModels], dimensions: config.dimensions, provider: route[0]?.provider ?? config.provider };
 }
 
 export async function ingestMemoryText(db: SupabaseClient, userId: string, input: {
