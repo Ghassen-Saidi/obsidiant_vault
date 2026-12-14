@@ -62,7 +62,7 @@ export default function ProviderLabPage() {
     if (!files.length) return setStatus("Choose at least one supported document.");
     setBusy(true); setStatus("");
     try {
-      const uploaded = [];
+      const uploaded: Array<{ kind: string; data: any }> = [];
       for (const file of files) {
         const form = new FormData(); form.set("file", file);
         const response = await fetch("/api/ingest/document", { method: "POST", headers: { Authorization: "Bearer " + token }, body: form });
