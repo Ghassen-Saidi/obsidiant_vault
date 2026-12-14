@@ -27,6 +27,9 @@ export default function ProviderRoutingPanel({ token, credentials }: { token: st
   const [models, setModels] = useState<Record<string, Model[]>>({});
   const [loadingModels, setLoadingModels] = useState<string | null>(null);
   const [saving, setSaving] = useState<Capability | null>(null);
+  const [testing, setTesting] = useState<Capability | null>(null);
+  const [testResults, setTestResults] = useState<Partial<Record<Capability, string>>>({});
+  const [sttAudioFile, setSttAudioFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
 
   const enabled = useMemo(() => credentials.filter(item => item.is_enabled), [credentials]);
@@ -121,6 +124,50 @@ export default function ProviderRoutingPanel({ token, credentials }: { token: st
     }
   }
 
+  async function testRoute(capability: Capability) {
+    setTesting(capability);
+    setMessage("");
+    try {
+      const body: Record<string, unknown> = { capability };
+      if (capability === "speech_to_text") {
+        if (!sttAudioFile) throw new Error("Choose an audio sample before testing speech-to-text.");
+        if (sttAudioFile.size > 3 * 1024 * 1024) throw new Error("Use an audio sample smaller than 3 MB.");
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Could not read the selected audio file."));
+          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Invalid audio file data."));
+          reader.readAsDataURL(sttAudioFile);
+        });
+        body.audioBase64 = dataUrl.split(",", 2)[1];
+        body.filename = sttAudioFile.name;
+        body.mimeType = sttAudioFile.type || "application/octet-stream";
+      }
+      const response = await fetch("/api/ai/routes/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Route test failed.");
+      const summary = [
+        data.provider + " · " + data.model,
+        data.fallbackUsed ? "fallback used" : "primary route",
+        data.attemptedModels ? data.attemptedModels + " attempts" : "",
+        data.details?.dimensions ? data.details.dimensions + " dimensions" : "",
+        data.details?.bytes ? data.details.bytes + " audio bytes" : "",
+        data.details?.transcriptCharacters ? data.details.transcriptCharacters + " transcript characters" : "",
+      ].filter(Boolean).join(" · ");
+      setTestResults(previous => ({ ...previous, [capability]: summary }));
+      setMessage(capability.replaceAll("_", " ") + " test passed: " + summary);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Route test failed.";
+      setTestResults(previous => ({ ...previous, [capability]: "Failed: " + message }));
+      setMessage(capability.replaceAll("_", " ") + " test failed: " + message);
+    } finally {
+      setTesting(null);
+    }
+  }
+
   async function remove(capability: Capability) {
     if (!window.confirm("Remove the " + capability.replaceAll("_", " ") + " route? Requests will use the legacy fallback, if configured.")) return;
     try {
@@ -189,7 +236,14 @@ export default function ProviderRoutingPanel({ token, credentials }: { token: st
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
           <button type="button" onClick={() => void save(capability.id)} disabled={saving === capability.id || !enabled.length} style={{ ...button, opacity: saving === capability.id || !enabled.length ? 0.6 : 1 }}>{saving === capability.id ? "Saving…" : "Save route"}</button>
           {existing && <button type="button" onClick={() => void remove(capability.id)} style={{ ...button, background: "#3a2c2c", color: "#f1c6c6" }}>Remove route</button>}
+          {existing && <button type="button" onClick={() => void testRoute(capability.id)} disabled={testing === capability.id} style={{ ...button, opacity: testing === capability.id ? 0.6 : 1 }}>{testing === capability.id ? "Testing…" : "Test route"}</button>}
         </div>
+        {capability.id === "speech_to_text" && existing && <label style={{ display: "grid", gap: 6, marginTop: 12 }}>
+          <span>Audio sample for STT route test (maximum 3 MB)</span>
+          <input type="file" accept="audio/*" onChange={event => setSttAudioFile(event.target.files?.[0] ?? null)} style={{ color: "#e7e9e4" }}/>
+          {sttAudioFile && <span style={{ color: "#a3ad9e", fontSize: 12 }}>{sttAudioFile.name} · {(sttAudioFile.size / 1024).toFixed(0)} KB</span>}
+        </label>}
+        {testResults[capability.id] && <p role="status" style={{ color: testResults[capability.id].startsWith("Failed:") ? "#f3a8a8" : "#b6d09b", marginTop: 10, fontSize: 13 }}>{testResults[capability.id]}</p>}
       </article>;
     })}
   </section>;
