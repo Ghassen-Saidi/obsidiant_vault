@@ -47,7 +47,7 @@ export async function POST(request:Request){
  const usageId=reservation.usage_id;
  try{
   const credential=await decryptCredentialForProxy(grant.credential_id,grant.owner_user_id);
-  const result=await providerRequest(credential.provider,credential.apiKey,model,{messages,temperature:0.4});
+  const result=await providerRequest(credential.provider,credential.apiKey,model,{messages,temperature:0.4},credential.metadata);
   const counts=tokenCount(result.usage);
   const {error:logError}=await db.from("ai_credential_usage").update({
    request_tokens:counts.input||estimatedInput,response_tokens:counts.output,outcome:"success"
