@@ -35,10 +35,11 @@ function modelConfigs(){
  return base&&key&&model?[{provider,base,key,model,headers:{}}]:null;
 }
 async function modelClassify(text:string,requestedCategory:string,userId?:string){
- const routed=userId?await getCapabilityConfig(userId,"classification"):[];
- const configs=routed.length?[]:(modelConfigs()??[]);if(!routed.length&&configs.length===0)return null;
+ const routed=userId?await getCapabilityConfig(userId,"classification"):null;
+ const configs=routed===null?(modelConfigs()??[]):[];if(routed===null&&configs.length===0)return null;
  const failures:string[]=[];
- if(routed.length){
+ if(routed!==null){
+  if(!routed.length)throw new Error("Your saved classification route has no available credentials.");
   for(let i=0;i<routed.length;i++){
    const candidate=routed[i];
    try{
