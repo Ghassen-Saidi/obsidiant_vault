@@ -264,7 +264,7 @@ export async function providerRequest(
   }
 
   const response = await fetch(url, {
-    method: "POST", headers, body: JSON.stringify(requestBody), redirect: "error", signal: AbortSignal.timeout(60000),
+    method: "POST", headers, body: JSON.stringify(requestBody), redirect: "error", signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Provider request failed (HTTP " + response.status + "): " + (await response.text()).slice(0, 350));
   const payload = await response.json() as any;
