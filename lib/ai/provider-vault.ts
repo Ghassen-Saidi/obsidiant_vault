@@ -1,6 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { isIP } from "node:net";
 
 export type ProviderName = "openrouter" | "gemini" | "groq" | "cloudflare" | "openai-compatible";
 export type Capability = "reasoning" | "classification" | "embeddings" | "speech_to_text" | "text_to_speech";
@@ -101,9 +102,12 @@ export async function getCapabilityConfig(userId: string, capability: Capability
   }
   const fallbacks = Array.isArray(route.fallback_chain) ? route.fallback_chain : [];
   for (const fallback of fallbacks) {
-    if (!fallback || typeof fallback !== "object") continue;
+    if (!fallback || typeof fallback !== "object") throw new Error("A saved fallback entry is malformed. Edit the route before continuing.");
     const id = (fallback as any).credentialId;
-    add(byId.get(id), (fallback as any).model);
+    const credential = byId.get(id);
+    if (!credential) throw new Error("A saved fallback credential is missing or disabled. Edit the route before continuing.");
+    if (typeof (fallback as any).model !== "string" || !(fallback as any).model.trim()) throw new Error("A saved fallback model is invalid. Edit the route before continuing.");
+    add(credential, (fallback as any).model);
   }
 
   return ordered.map(({ credential, model }) => ({
@@ -172,7 +176,7 @@ export async function callProviderModels(provider: ProviderName, apiKey: string,
     if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error("Cloudflare Account ID is required.");
     url = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/models/search";
   }
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+  const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error("Provider model listing failed (HTTP " + response.status + ").");
   const payload = await response.json() as any;
   if (provider === "gemini") return (payload.models ?? []).map((m: any) => ({
@@ -228,7 +232,7 @@ export async function providerRequest(
   }
 
   const response = await fetch(url, {
-    method: "POST", headers, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(60000),
+    method: "POST", headers, body: JSON.stringify(requestBody), redirect: "error", signal: AbortSignal.timeout(60000),
   });
   if (!response.ok) throw new Error("Provider request failed (HTTP " + response.status + "): " + (await response.text()).slice(0, 350));
   const payload = await response.json() as any;
