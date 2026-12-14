@@ -9,7 +9,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const BUCKET = "jarvis-documents";
 
 function safeFilename(name: string) {
-  return name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu, "_").slice(0, 120) || "document";
+  return name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120) || "document";
 }
 
 async function extractText(buffer: Buffer, mime: string, filename: string) {
@@ -32,7 +32,7 @@ async function extractText(buffer: Buffer, mime: string, filename: string) {
 export async function POST(request: Request) {
   try {
     const authorization = request.headers.get("authorization") || "";
-    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return Response.json({ error: "Sign in required." }, { status: 401 });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const filename = safeFilename(file.name);
     const mime = file.type || "application/octet-stream";
-    const text = (await extractText(buffer, mime, filename)).replace(/\\u0000/g, "").trim();
+    const text = (await extractText(buffer, mime, filename)).replace(/\u0000/g, "").trim();
     if (!text) return Response.json({ error: "No readable text was extracted. Scanned PDFs require OCR, which is not enabled yet." }, { status: 422 });
     if (text.length > 100000) return Response.json({ error: "Extracted text exceeds the 100,000-character memory limit. Split the document into smaller files." }, { status: 413 });
 
