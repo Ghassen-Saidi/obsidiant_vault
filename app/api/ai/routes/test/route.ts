@@ -43,7 +43,7 @@ export async function POST(request: Request) {
         userId: auth.user.id,
       });
       if (result.status !== "complete" || result.provider === "deterministic-fallback") {
-        throw new Error("The configured classification provider did not return a validated model result.");
+        throw new Error(result.reason || "The configured classification provider did not return a validated model result.");
       }
       tested = { model: result.model ?? undefined, provider: result.provider, details: { classificationStatus: result.status, confidence: result.confidence } };
     } else if (capability === "embeddings") {
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     } else if (capability === "text_to_speech") {
       const result = await synthesizeSpeech("This is a short Obsidian't Vault speech route test.", undefined, auth.user.id);
       if (!result.audioBase64 || result.bytes <= 0) throw new Error("The text-to-speech route returned no audio.");
-      tested = { model: result.model, provider: result.provider, fallbackUsed: result.fallbackUsed, attemptedModels: result.attemptedModels, details: { mimeType: result.mimeType, bytes: result.bytes } };
+      tested = { model: result.model, provider: "provider" in result ? result.provider : "legacy-config", fallbackUsed: "fallbackUsed" in result ? result.fallbackUsed : false, attemptedModels: "attemptedModels" in result ? result.attemptedModels : 1, details: { mimeType: result.mimeType, bytes: result.bytes } };
     } else {
       const result = await transcribeAudio(
         audioBase64!,
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         auth.user.id,
       );
       if (!result.text?.trim()) throw new Error("The speech-to-text route returned no transcript.");
-      tested = { model: result.model, provider: result.provider, fallbackUsed: result.fallbackUsed, attemptedModels: result.attemptedModels, details: { language: result.language, transcriptCharacters: result.text.length } };
+      tested = { model: result.model, provider: "provider" in result ? result.provider : "legacy-config", fallbackUsed: "fallbackUsed" in result ? result.fallbackUsed : false, attemptedModels: "attemptedModels" in result ? result.attemptedModels : 1, details: { language: result.language, transcriptCharacters: result.text.length } };
     }
 
     return Response.json({
