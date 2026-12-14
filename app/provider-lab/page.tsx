@@ -75,6 +75,7 @@ export default function ProviderLabPage() {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
         body: JSON.stringify({ title: title.trim() || "Provider Lab text submission", content: text, memoryType: "knowledge", tags: ["provider-lab", "manual-test"] }),
+        signal: AbortSignal.timeout(30000),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Text submission failed.");
