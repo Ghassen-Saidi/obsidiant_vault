@@ -12,6 +12,7 @@ export type VaultSource = {
   matchMethods: string[];
   score?: number;
   updatedAt?: string;
+  reviewOnly?: boolean;
 };
 
 const MAX_NOTE_RESULTS = 5;
@@ -43,6 +44,7 @@ export async function retrieveVaultSources(
   db: SupabaseClient,
   userId: string,
   query: string,
+  includePendingReview = false,
 ) {
   const normalizedQuery = query.trim().slice(0, 1000);
   if (!normalizedQuery) return { sources: [] as VaultSource[], notesFound: 0, memoriesFound: 0, semanticModelsSearched: [] as string[], pendingReviewCount: 0, warnings: [] as string[] };
@@ -133,6 +135,46 @@ export async function retrieveVaultSources(
     }
   } catch (error) {
     warnings.push("Memory keyword search failed: " + (error instanceof Error ? error.message : "unknown error"));
+  }
+
+  // Draft content is included only when the owner explicitly opts in for this
+  // particular question. Drafts are labelled review-only and never become trusted memory.
+  let pendingReviewFound = 0;
+  if (includePendingReview) {
+    try {
+      const tokens = noteQueryTokens(normalizedQuery);
+      const { data, error } = await db.from("memory_items")
+        .select("id,memory_type,title,content,tags,confidence,updated_at,created_at")
+        .eq("user_id", userId)
+        .eq("status", "draft")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      const matched = (data ?? []).map(memory => {
+        const haystack = (memory.title + " " + memory.content + " " + (memory.tags ?? []).join(" ")).toLocaleLowerCase();
+        const matchedTokens = tokens.filter(token => haystack.includes(token));
+        return { memory, matchedTokens };
+      }).filter(item => tokens.length === 0 || item.matchedTokens.length > 0)
+        .sort((a,b) => b.matchedTokens.length - a.matchedTokens.length ||
+          String(b.memory.created_at).localeCompare(String(a.memory.created_at)))
+        .slice(0, MAX_MEMORY_RESULTS);
+      pendingReviewFound = matched.length;
+      for (const { memory, matchedTokens } of matched) {
+        sources.set("draft:" + memory.id, {
+          id: memory.id,
+          type: "memory",
+          title: memory.title || "Untitled pending memory",
+          content: cleanContent(memory.content),
+          tags: Array.isArray(memory.tags) ? memory.tags : [],
+          matchMethods: ["pending-review-keyword"],
+          score: matchedTokens.length,
+          updatedAt: memory.updated_at ?? undefined,
+          reviewOnly: true,
+        });
+      }
+    } catch (error) {
+      warnings.push("Pending draft search failed: " + (error instanceof Error ? error.message : "unknown error"));
+    }
   }
 
   // Semantic search is useful only when there is approved memory to retrieve.
@@ -231,6 +273,8 @@ export async function retrieveVaultSources(
     sources: boundedSources,
     notesFound: notes.length,
     memoriesFound: memories.length,
+    pendingReviewFound,
+    draftsIncluded: includePendingReview,
     semanticModelsSearched,
     pendingReviewCount,
     warnings,
