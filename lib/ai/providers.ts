@@ -128,7 +128,7 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         model,
-        input: text,
+        input: [{ type: "user_input", content: [{ type: "text", text }] }],
         response_format: { type: "audio" },
         generation_config: { speech_config: [{ voice: voice || "Kore" }] },
       }),
