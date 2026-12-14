@@ -42,7 +42,7 @@ export default function AISettings(){
  async function revoke(grantId:string){try{await api("PATCH",{action:"revoke",grantId});await load(token);setMessage("Grant revoked.");}catch(e){setMessage(String(e));}}
  return <main style={{maxWidth:980,margin:"40px auto",padding:24,color:"#e7e9e4",fontFamily:"system-ui"}}>
  <button onClick={()=>router.push("/")} style={{background:"none",color:"#a7b28e",border:0,cursor:"pointer"}}>← Back to vault</button>
- <h1 style={{fontSize:32,marginBottom:6}}>AI providers & sharing</h1><p style={{color:"#9da59b"}}>Your API keys stay private. Shared access is proxied through the Vault and never reveals the key.</p>
+ <h1 style={{fontSize:32,marginBottom:6}}>AI providers & sharing</h1><p style={{color:"#9da59b"}}>Your API keys stay private. Shared access is proxied through the Vault and never reveals the key.</p><p><a href="/provider-lab" style={{color:"#a5b68c",fontWeight:650}}>Open Provider Lab → Send text, voice and files to your Vault for testing</a></p>
  {message&&<p role="status" style={{background:"#263329",padding:12,borderRadius:8}}>{message}</p>}
  <section style={{background:"#171c1b",border:"1px solid #303936",borderRadius:14,padding:20,marginTop:22}}>
  <h2>Add a provider credential</h2><form onSubmit={addCredential} style={{display:"grid",gap:10,gridTemplateColumns:"1fr 1fr"}}>
