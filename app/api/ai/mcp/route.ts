@@ -27,7 +27,7 @@ const handler = createMcpHandler(server => {
 
   register("assistant_chat", {
     title: "Chat with configured reasoning model",
-    description: "Chat with Jarvis using the configured reasoning route and hybrid retrieval across the authenticated user's unarchived notes and owner-approved memories. Draft memories remain excluded until approved.",
+    description: "Chat with Jarvis using hybrid retrieval across the authenticated user's unarchived notes, approved memories, and matching pending drafts clearly labelled as unapproved user submissions.",
     ...authMeta,
     inputSchema: z.object({ messages: z.array(z.object({ role: z.enum(["system","user","assistant"]), content: z.string().min(1).max(20000) })).min(1).max(30) }),
   }, async ({ messages }, ctx) => {
@@ -43,7 +43,7 @@ const handler = createMcpHandler(server => {
     ).join("\n\n");
     const retrievalNote = [
       "Hybrid Vault retrieval found " + retrieval.notesFound + " unarchived note(s), " + retrieval.memoriesFound + " approved memories, and " + retrieval.pendingMatches + " matching pending drafts.",
-      retrieval.pendingReviewCount > 0 ? retrieval.pendingReviewCount + " draft memory record(s) are awaiting owner review and were intentionally excluded." : "",
+      retrieval.pendingReviewCount > 0 ? retrieval.pendingReviewCount + " draft memory record(s) await owner review; " + retrieval.pendingMatches + " relevant draft(s) are included below only as unapproved context." : "",
       retrieval.semanticModelsSearched.length ? "Semantic models searched: " + retrieval.semanticModelsSearched.join(", ") + "." : "No semantic model search completed; use keyword matches only.",
       retrieval.warnings.length ? "Retrieval warnings: " + retrieval.warnings.join(" | ") : "",
     ].filter(Boolean).join("\n");
