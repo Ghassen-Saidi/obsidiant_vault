@@ -209,6 +209,7 @@ export default function ProviderRoutingPanel({ token, credentials }: { token: st
     {capabilities.map(capability => {
       const draft = drafts[capability.id] ?? { primaryCredentialId: "", primaryModel: "", fallbackChain: [] };
       const existing = routes.some(item => item.capability === capability.id);
+      const testResult = testResults[capability.id];
       return <article key={capability.id} style={panel}>
         <div style={{ display: "flex", alignItems: "start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div><strong>{capability.title}</strong><p style={{ color: "#a3ad9e", margin: "4px 0 12px" }}>{capability.description}</p></div>
@@ -243,7 +244,7 @@ export default function ProviderRoutingPanel({ token, credentials }: { token: st
           <input type="file" accept="audio/*" onChange={event => setSttAudioFile(event.target.files?.[0] ?? null)} style={{ color: "#e7e9e4" }}/>
           {sttAudioFile && <span style={{ color: "#a3ad9e", fontSize: 12 }}>{sttAudioFile.name} · {(sttAudioFile.size / 1024).toFixed(0)} KB</span>}
         </label>}
-        {testResults[capability.id] && <p role="status" style={{ color: testResults[capability.id].startsWith("Failed:") ? "#f3a8a8" : "#b6d09b", marginTop: 10, fontSize: 13 }}>{testResults[capability.id]}</p>}
+        {testResult && <p role="status" style={{ color: testResult.startsWith("Failed:") ? "#f3a8a8" : "#b6d09b", marginTop: 10, fontSize: 13 }}>{testResult}</p>}
       </article>;
     })}
   </section>;
