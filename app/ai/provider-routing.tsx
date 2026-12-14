@@ -80,7 +80,8 @@ export default function ProviderRoutingPanel({ token, credentials }: { token: st
   function addFallback(capability: Capability) {
     const draft = drafts[capability];
     if (!draft) return;
-    const credentialId = enabled.find(item => item.id !== draft.primaryCredentialId)?.id ?? "";
+    const used = [draft.primaryCredentialId, ...draft.fallbackChain.map(item => item.credentialId)];
+    const credentialId = enabled.find(item => !used.includes(item.id))?.id ?? "";
     update(capability, { fallbackChain: [...draft.fallbackChain, { credentialId, model: "" }] });
   }
 
