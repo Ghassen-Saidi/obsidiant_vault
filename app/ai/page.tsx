@@ -5,14 +5,37 @@ import {getSupabase} from "@/lib/supabase";
 import ProviderCredentialTests from "./provider-credential-tests";
 import ProviderRoutingPanel from "./provider-routing";
 const supabase=getSupabase();
-type Credential={id:string;provider:string;label:string;is_enabled:boolean;sharing_policy:any;metadata?:Record<string,any>};
+type Credential={id:string;provider:string;label:string;is_enabled:boolean;priority:number;sharing_policy:any;metadata?:Record<string,any>};
 export default function AISettings(){
- const router=useRouter(),[token,setToken]=useState(""),[credentials,setCredentials]=useState<Credential[]>([]),[incoming,setIncoming]=useState<any[]>([]),[grants,setGrants]=useState<any[]>([]),[discover,setDiscover]=useState<any[]>([]),[requestModels,setRequestModels]=useState<Record<string,string>>({}),[policyDraft,setPolicyDraft]=useState<Record<string,any>>({}),[provider,setProvider]=useState("openrouter"),[label,setLabel]=useState(""),[apiKey,setApiKey]=useState(""),[accountId,setAccountId]=useState(""),[baseUrl,setBaseUrl]=useState(""),[accountDraft,setAccountDraft]=useState<Record<string,string>>({}),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const router=useRouter(),[token,setToken]=useState(""),[credentials,setCredentials]=useState<Credential[]>([]),[incoming,setIncoming]=useState<any[]>([]),[grants,setGrants]=useState<any[]>([]),[discover,setDiscover]=useState<any[]>([]),[requestModels,setRequestModels]=useState<Record<string,string>>({}),[policyDraft,setPolicyDraft]=useState<Record<string,any>>({}),[provider,setProvider]=useState("openrouter"),[label,setLabel]=useState(""),[apiKey,setApiKey]=useState(""),[accountId,setAccountId]=useState(""),[baseUrl,setBaseUrl]=useState(""),[accountDraft,setAccountDraft]=useState<Record<string,string>>({}),[labelDraft,setLabelDraft]=useState<Record<string,string>>({}),[priorityDraft,setPriorityDraft]=useState<Record<string,string>>({}),[keyDraft,setKeyDraft]=useState<Record<string,string>>({}),[baseUrlDraft,setBaseUrlDraft]=useState<Record<string,string>>({}),[enabledDraft,setEnabledDraft]=useState<Record<string,boolean>>({}),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  async function api(method="GET",body?:any){const r=await fetch("/api/ai/sharing",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Request failed");return j;}
  async function load(t:string){setToken(t);const headers={Authorization:"Bearer "+t};const [c,s]=await Promise.all([fetch("/api/ai/providers",{headers}).then(r=>r.json()),fetch("/api/ai/sharing",{headers}).then(r=>r.json())]);setCredentials(c.credentials||[]);setIncoming(s.incoming||[]);setGrants(s.grants||[]);setDiscover(s.discoverable||[]);}
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{if(data.session?.access_token)void load(data.session.access_token);else router.replace("/")});},[router]);
  async function addCredential(e:React.FormEvent){e.preventDefault();setBusy(true);try{const r=await fetch("/api/ai/providers",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({provider,label,apiKey,accountId:provider==="cloudflare"?accountId:undefined,metadata:provider==="openai-compatible"?{baseUrl}:undefined})});const j=await r.json();if(!r.ok)throw new Error(j.error);setApiKey("");setLabel("");setAccountId("");setBaseUrl("");await load(token);setMessage("Credential saved encrypted.");}catch(e){setMessage(String(e));}finally{setBusy(false)}}
  async function saveAccountId(c:Credential){const value=(accountDraft[c.id]??c.metadata?.accountId??"").trim();if(!/^[a-f0-9]{32}$/i.test(value)){setMessage("Cloudflare Account ID must be exactly 32 hexadecimal characters.");return;}try{const r=await fetch("/api/ai/providers",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({id:c.id,accountId:value})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not save Account ID.");await load(token);setMessage("Cloudflare Account ID saved securely.");}catch(e){setMessage(String(e));}}
+ async function saveCredential(c:Credential){
+  const labelValue=(labelDraft[c.id]??c.label).trim();
+  const priorityValue=Number(priorityDraft[c.id]??c.priority??100);
+  if(!labelValue||labelValue.length>100||!Number.isInteger(priorityValue)||priorityValue<1||priorityValue>999){setMessage("Label must be 1–100 characters and priority must be between 1 and 999.");return;}
+  const body:any={id:c.id,label:labelValue,priority:priorityValue,is_enabled:enabledDraft[c.id]??c.is_enabled};
+  const replacementKey=(keyDraft[c.id]??"").trim();
+  if(replacementKey)body.apiKey=replacementKey;
+  if(c.provider==="cloudflare")body.accountId=(accountDraft[c.id]??c.metadata?.accountId??"").trim();
+  if(c.provider==="openai-compatible")body.baseUrl=(baseUrlDraft[c.id]??c.metadata?.baseUrl??"").trim();
+  try{
+   const r=await fetch("/api/ai/providers",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+   const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not update credential.");
+   setKeyDraft(v=>({...v,[c.id]:""}));await load(token);setMessage("Credential updated. The API key is only replaced when you entered a new one.");
+  }catch(e){setMessage(e instanceof Error?e.message:String(e));}
+ }
+ async function deleteCredential(c:Credential){
+  if(!window.confirm("Permanently delete the credential “"+c.label+"”? This cannot be undone."))return;
+  try{
+   const r=await fetch("/api/ai/providers",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({id:c.id})});
+   const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not delete credential.");
+   await load(token);setMessage("Credential deleted.");
+  }catch(e){setMessage(e instanceof Error?e.message:String(e));}
+ }
  async function savePolicy(c:Credential){const d=policyDraft[c.id]||{};try{await api("POST",{action:"policy",credentialId:c.id,enabled:d.enabled??!!c.sharing_policy?.enabled,approvalMode:d.mode??c.sharing_policy?.approval_mode??"manual",allowedCapabilities:(d.capabilities??c.sharing_policy?.auto_approve_rules?.allowed_capabilities??[]),allowedModels:(d.models??c.sharing_policy?.auto_approve_rules?.allowed_models??[]),maxRequestsPerDay:d.requests!==undefined?(d.requests?Number(d.requests):undefined):(c.sharing_policy?.auto_approve_rules?.max_requests_per_day||undefined),maxTokensPerDay:d.tokens!==undefined?(d.tokens?Number(d.tokens):undefined):(c.sharing_policy?.auto_approve_rules?.max_tokens_per_day||undefined),maxDurationDays:d.days!==undefined?(d.days?Number(d.days):undefined):(c.sharing_policy?.auto_approve_rules?.max_duration_days||undefined)});await load(token);setMessage("Sharing policy updated.");}catch(e){setMessage(String(e));}}
  async function decide(action:string,requestId:string){try{await api("PATCH",{action,requestId});await load(token);setMessage("Request "+action+"d.");}catch(e){setMessage(String(e));}}
  async function requestAccess(c:any){try{const models=(requestModels[c.id]||"").split(",").map(x=>x.trim()).filter(Boolean);if(!models.length)throw new Error("Enter at least one model ID.");await api("POST",{action:"request",credentialId:c.id,capabilities:["reasoning"],models,message:"Requesting shared model access"});await load(token);setMessage("Access request submitted.");}catch(e){setMessage(String(e));}}
@@ -30,7 +53,19 @@ export default function AISettings(){
  <ProviderCredentialTests token={token} credentials={credentials}/>
  <ProviderRoutingPanel token={token} credentials={credentials}/>
  <section style={{marginTop:24}}><h2>Your credentials</h2>{credentials.map(c=><article key={c.id} style={panel}>
- <strong>{c.label}</strong> · {c.provider} <span style={{color:"#a3ad9e"}}> · {c.is_enabled?"Enabled":"Disabled"}</span>{c.provider==="cloudflare"&&<div style={{display:"flex",gap:8,marginTop:10}}><input aria-label="Cloudflare Account ID" placeholder="Cloudflare Account ID (32 hex characters)" value={accountDraft[c.id]??c.metadata?.accountId??""} onChange={e=>setAccountDraft(v=>({...v,[c.id]:e.target.value.trim()}))} style={{...field,flex:1}}/><button style={button} onClick={()=>void saveAccountId(c)}>Save Account ID</button></div>}
+ <strong>{c.label}</strong> · {c.provider} <span style={{color:"#a3ad9e"}}> · {c.is_enabled?"Enabled":"Disabled"}</span>
+ <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:8,marginTop:12}}>
+  <label>Credential label<input value={labelDraft[c.id]??c.label} onChange={e=>setLabelDraft(v=>({...v,[c.id]:e.target.value}))} maxLength={100} style={field}/></label>
+  <label>Priority (lower runs first)<input type="number" min="1" max="999" value={priorityDraft[c.id]??String(c.priority??100)} onChange={e=>setPriorityDraft(v=>({...v,[c.id]:e.target.value}))} style={field}/></label>
+  <label style={{gridColumn:"1/-1"}}>Replace API key (leave blank to keep current key)<input type="password" autoComplete="new-password" value={keyDraft[c.id]??""} onChange={e=>setKeyDraft(v=>({...v,[c.id]:e.target.value}))} placeholder="New API key" style={field}/></label>
+  {c.provider==="openai-compatible"&&<label style={{gridColumn:"1/-1"}}>Public HTTPS base URL<input type="url" value={baseUrlDraft[c.id]??c.metadata?.baseUrl??""} onChange={e=>setBaseUrlDraft(v=>({...v,[c.id]:e.target.value}))} style={field}/></label>}
+  {c.provider==="cloudflare"&&<label style={{gridColumn:"1/-1"}}>Cloudflare Account ID<input value={accountDraft[c.id]??c.metadata?.accountId??""} onChange={e=>setAccountDraft(v=>({...v,[c.id]:e.target.value.trim()}))} pattern="[a-fA-F0-9]{32}" style={field}/></label>}
+  <label style={{gridColumn:"1/-1"}}><input type="checkbox" checked={enabledDraft[c.id]??c.is_enabled} onChange={e=>setEnabledDraft(v=>({...v,[c.id]:e.target.checked}))}/> Enable this credential for model routes</label>
+  <div style={{gridColumn:"1/-1",display:"flex",gap:8,flexWrap:"wrap"}}>
+   <button style={button} onClick={()=>void saveCredential(c)}>Save credential changes</button>
+   <button style={{...button,background:"#3a2c2c",color:"#f1c6c6"}} onClick={()=>void deleteCredential(c)}>Delete credential</button>
+  </div>
+ </div>
  <div style={{display:"grid",gap:10,marginTop:12}}>
  <label><input type="checkbox" checked={policyDraft[c.id]?.enabled??!!c.sharing_policy?.enabled} onChange={e=>setPolicyDraft(v=>({...v,[c.id]:{...v[c.id],enabled:e.target.checked}}))}/> Allow sharing requests</label>
  <select value={policyDraft[c.id]?.mode??c.sharing_policy?.approval_mode??"manual"} onChange={e=>setPolicyDraft(v=>({...v,[c.id]:{...v[c.id],mode:e.target.value}}))} style={field}><option value="manual">Manual approval</option><option value="automatic">Automatic (rules)</option><option value="both">Both (automatic when rules match, otherwise manual)</option></select>
