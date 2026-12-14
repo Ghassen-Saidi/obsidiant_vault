@@ -104,14 +104,14 @@ function decodeAudioResponse(payload: any): { audioBase64: string; mimeType: str
 async function synthesizeWithCandidate(text: string, voice: string | undefined, candidate: RouteCandidate) {
   const { provider, apiKey, model, metadata } = candidate;
   if (provider === "gemini") {
-    // Gemini's documented TTS API uses /v1beta/interactions and returns PCM audio.
+    // Gemini's documented TTS API uses /v1beta/interactions and returns a WAV container.
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         model,
         input: [{ type: "user_input", content: [{ type: "text", text }] }],
-        response_format: { type: "audio", mime_type: "audio/wav", sample_rate: 24000 },
+        response_format: { type: "audio" },
         generation_config: { speech_config: [{ voice: voice || "Kore" }] },
       }),
       redirect: "error",
@@ -119,7 +119,7 @@ async function synthesizeWithCandidate(text: string, voice: string | undefined, 
     });
     if (!response.ok) throw new Error("Gemini TTS returned HTTP " + response.status + ": " + (await response.text()).slice(0, 250));
     const payload = await response.json() as any;
-    const encoded = payload.output_audio?.data ?? payload.steps?.flatMap((step: any) => step.content ?? []).find((part: any) => typeof part.data === "string")?.data;
+    const encoded = payload.output_audio?.data ?? payload.steps?.filter((step: any) => step.type === "model_output").flatMap((step: any) => step.content ?? []).find((part: any) => part.type === "audio" && typeof part.data === "string")?.data;
     if (typeof encoded !== "string" || !encoded) throw new Error("Gemini TTS response did not contain output audio data.");
     const wav = Buffer.from(encoded, "base64");
     if (wav.length < 44 || wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") {
