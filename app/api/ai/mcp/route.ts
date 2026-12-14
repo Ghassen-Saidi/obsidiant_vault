@@ -160,6 +160,7 @@ const handler = createMcpHandler(server => {
     const db = getAgentDataClient(user);
     const merged = new Map<string, any>();
     const attempted: string[] = [];
+    const failures: string[] = [];
     for (const model of searchModels) {
       try {
         const embedding = await createEmbedding(query, model, user.user_id);
@@ -175,9 +176,10 @@ const handler = createMcpHandler(server => {
           if (!current || Number(item.similarity) > Number(current.similarity)) merged.set(item.id, item);
         }
       } catch (error) {
-        if (searchModels.length === 1) throw error;
+        failures.push(model + ": " + (error instanceof Error ? error.message : "search failed"));
       }
     }
+    if (attempted.length === 0) throw new Error("Every configured semantic-search embedding model failed. " + failures.join(" | "));
     const memories = [...merged.values()].sort((a,b) => Number(b.similarity)-Number(a.similarity)).slice(0,limit);
     await recordAgentActivity(user, "memory_semantic_search", "memory", undefined, { resultCount: memories.length, models: attempted });
     return result({ count: memories.length, memories, modelsSearched: attempted });
