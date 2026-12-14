@@ -57,7 +57,7 @@ export function validateProviderBaseUrl(value: unknown): string {
   if (typeof value !== "string" || !value.trim()) throw new Error("An HTTPS base URL is required for an OpenAI-compatible provider.");
   let parsed: URL;
   try { parsed = new URL(value.trim()); } catch { throw new Error("The provider base URL is not valid."); }
-  const host = parsed.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const host = parsed.hostname.toLowerCase().replaceAll("[", "").replaceAll("]", "");
   const localSuffixes = [".localhost", ".local", ".internal", ".home", ".test", ".invalid"];
   if (
     parsed.protocol !== "https:" ||
@@ -70,7 +70,7 @@ export function validateProviderBaseUrl(value: unknown): string {
   ) {
     throw new Error("Provider base URLs must use a public HTTPS DNS hostname; IP literals and local/private hostnames are blocked.");
   }
-  return parsed.toString().replace(/\\/$/, "");
+  return parsed.toString().replace(/\/$/, "");
 }
 
 export async function getCapabilityConfig(userId: string, capability: Capability): Promise<RouteCandidate[] | null> {
