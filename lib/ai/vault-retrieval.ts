@@ -38,7 +38,7 @@ function cleanContent(value: unknown) {
 
 /**
  * Searches the authenticated user's unarchived notes and owner-approved memories.
- * Draft memories are intentionally excluded until the owner approves them.
+ * Draft memories are included only when the owner explicitly opts in per request and remain review-only.
  */
 export async function retrieveVaultSources(
   db: SupabaseClient,
