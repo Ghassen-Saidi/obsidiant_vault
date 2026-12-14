@@ -5,7 +5,7 @@ import { getCapabilityConfig } from "@/lib/ai/provider-vault";
 
 export type VaultSource = {
   id: string;
-  type: "note" | "memory";
+  type: "note" | "memory" | "draft";
   title: string;
   content: string;
   tags: string[];
@@ -162,7 +162,7 @@ export async function retrieveVaultSources(
       for (const { memory, matchedTokens } of matched) {
         sources.set("draft:" + memory.id, {
           id: memory.id,
-          type: "memory",
+          type: "draft",
           title: memory.title || "Untitled pending memory",
           content: cleanContent(memory.content),
           tags: Array.isArray(memory.tags) ? memory.tags : [],
@@ -261,7 +261,10 @@ export async function retrieveVaultSources(
   const memories = found.filter(source => source.type === "memory")
     .sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))
     .slice(0, MAX_MEMORY_RESULTS);
-  const ordered = [...notes, ...memories];
+  const drafts = found.filter(source => source.type === "draft")
+    .sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))
+    .slice(0, MAX_MEMORY_RESULTS);
+  const ordered = [...notes, ...memories, ...drafts];
   let remainingContext = MAX_TOTAL_CONTEXT_CHARS;
   const boundedSources = ordered.map(source => {
     const content = source.content.slice(0, remainingContext);
@@ -273,6 +276,7 @@ export async function retrieveVaultSources(
     sources: boundedSources,
     notesFound: notes.length,
     memoriesFound: memories.length,
+    draftsFound: drafts.length,
     pendingReviewFound,
     draftsIncluded: includePendingReview,
     semanticModelsSearched,
