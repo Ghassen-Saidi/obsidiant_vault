@@ -33,7 +33,7 @@
 
 ## Workstreams and acceptance gates
 
-### 0. Verification foundation — in progress on this branch
+### 0. Verification foundation — passed for source/build/HTTP boundaries
 
 **Implementation**
 - Add repeatable contract tests for retrieval scope, approval filtering, provider-key encryption, API authentication, and forward migration intent.
@@ -50,7 +50,7 @@
 - Confirm all protected routes return HTTP 401 without a bearer token.
 
 **Gate**
-- CI green and a Vercel preview reports READY. These tests verify source contracts, build integrity, health response, and unauthenticated boundaries; they do not claim authenticated provider/retrieval verification. The full-repository lint debt remains an explicit follow-up.
+- **Passed on 2026-12-26, commit `834746026f9dbc2883d80e52cd9fc2f87828bbc8`:** verification-script lint, all 8 Node source-contract tests, `npm run build`, production-server startup, health check, and all 3 unauthenticated API-boundary checks. GitHub Actions run `52007991722` completed successfully. Vercel preview deployment `dpl_GPAmKmvzW3huKQjUcq84yT2hkeaB` is READY. The full-repository lint debt remains an explicit follow-up.
 
 ### 1. Database migration reconciliation and reservation correctness
 
@@ -189,3 +189,19 @@
 ## Current execution boundary
 
 This branch is intended to establish CI and a verification plan before any risky production migration. The authenticated end-to-end chat test is opt-in and requires a short-lived bearer token and a query for a known test source. Do not commit that token or store it as a normal repository variable. The disposable database replay and the production restore drill are separate required gates, not tests that can be inferred from a green Vercel build.
+
+
+## Execution evidence — 2026-12-26
+
+- **Feature branch:** `feat/jarvis-e2e-hardening`
+- **Verified production rollback branch:** `backup/production-verified-6081e29`
+- **Draft PR:** [#29 — Jarvis verification foundation and remaining-work plan](https://github.com/Ghassen-Saidi/obsidiant_vault/pull/29)
+- **Verified head:** `834746026f9dbc2883d80e52cd9fc2f87828bbc8`
+- **GitHub Actions:** run `52007991722`, completed successfully. Passed steps: install, scoped lint, source-contract tests, production build, start production server, HTTP smoke tests.
+- **Vercel Preview:** READY, deployment `dpl_GPAmKmvzW3huKQjUcq84yT2hkeaB`.
+- **Preview health:** `GET /api/health` returned HTTP 200 and `status=ok`; `GET /provider-lab` returned HTTP 200.
+- **Health diagnostic caveat:** the health route calculates `capabilities.vectorSearch` only from legacy global environment variables `EMBEDDING_API_BASE_URL` and `EMBEDDING_API_KEY`. It does not inspect the saved per-user embeddings route. The preview therefore reports `vectorSearch=false` even though Supabase has pgvector installed and the code uses per-user route credentials. This field is not a valid end-to-end test of a user's embedding route and should be replaced with an authenticated, non-secret capability diagnostic.
+- **Full lint:** `npm run lint` was attempted and failed on 78 pre-existing ESLint errors across files outside this PR. CI currently enforces lint on the new verification scripts only; the existing application lint backlog remains open.
+- **Dependency audit notice:** `npm ci` reported one high-severity dependency vulnerability. It has not been auto-fixed; review the specific package/advisory and apply a compatible update in a separate dependency-security change.
+- **Not yet verified:** authenticated Jarvis chat with a known expected source; all five saved capability routes through the authenticated route-test endpoint; multilingual STT; actual fallback behavior under simulated provider failure; real production migration application; isolated migration replay; backup restore; OCR; automatic conversation capture; Android/desktop clients.
+- **Production safety:** no production deployment, production DDL, credential rotation, or provider-key mutation was performed during this phase.
