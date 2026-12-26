@@ -27,7 +27,7 @@
 - Provider credential/sharing tables have RLS enabled and no direct `anon` or `authenticated` SELECT privilege; `service_role` has SELECT. Do not add client policies to these tables without a reviewed change to the server-only security model.
 - Note recall is PostgreSQL full-text plus keyword fallback. Semantic recall is implemented for approved memories; semantic note retrieval is not yet implemented.
 - PDF/DOCX/TXT/Markdown/CSV ingestion exists. Scanned-PDF OCR is not enabled. Conversation ingestion is explicit/manual rather than automatic.
-- The current repository has no automated test script or checked-in Actions workflow. This branch adds source-contract tests, a production-server smoke check, and CI for lint/build/HTTP boundaries.
+- The baseline repository has no automated test script or checked-in Actions workflow. This branch adds source-contract tests, a production-server smoke check, and CI for build/HTTP boundaries. The initial full-repository ESLint run exposed 78 pre-existing errors across untouched application files; CI therefore lints the new verification scripts while the legacy application lint backlog is tracked separately.
 - No native Android/desktop client is present in the deployed web repository. The device-registry migration remains feature work.
 - The application build/deployment status does not certify authenticated retrieval, real model requests, audio, or restore behavior.
 
@@ -42,14 +42,15 @@
 
 **Tests**
 - `npm ci`
-- `npm run lint`
+- `npm run lint:verification` (scoped to the new test/smoke scripts)
+- `npm run lint` (full-repository lint currently fails on 78 pre-existing findings in untouched application files; do not count this as passed)
 - `npm test`
 - `npm run build`
 - Start the built application and run `npm run test:e2e`.
 - Confirm all protected routes return HTTP 401 without a bearer token.
 
 **Gate**
-- CI green and a Vercel preview reports READY. These tests verify source contracts, build integrity, health response, and unauthenticated boundaries; they do not claim authenticated provider/retrieval verification.
+- CI green and a Vercel preview reports READY. These tests verify source contracts, build integrity, health response, and unauthenticated boundaries; they do not claim authenticated provider/retrieval verification. The full-repository lint debt remains an explicit follow-up.
 
 ### 1. Database migration reconciliation and reservation correctness
 
